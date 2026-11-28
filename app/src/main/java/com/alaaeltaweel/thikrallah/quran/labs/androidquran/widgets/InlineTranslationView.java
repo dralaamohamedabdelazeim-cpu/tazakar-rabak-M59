@@ -2,7 +2,6 @@ package com.alaaeltaweel.thikrallah.quran.labs.androidquran.widgets;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -15,6 +14,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.StyleRes;
+import androidx.core.content.ContextCompat;
 
 import com.alaaeltaweel.thikrallah.R;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.common.LocalTranslation;
@@ -108,7 +108,7 @@ public class InlineTranslationView extends ScrollView {
     final int suraNumber = ayah.sura;
     final int ayahNumber = ayah.ayah;
     TextView ayahHeader = new TextView(context);
-    ayahHeader.setTextColor(Color.WHITE);
+    ayahHeader.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
     ayahHeader.setTextSize(fontSize);
     ayahHeader.setTypeface(null, Typeface.BOLD);
     ayahHeader.setText(resources.getString(R.string.sura_ayah, suraNumber, ayahNumber));
@@ -116,7 +116,7 @@ public class InlineTranslationView extends ScrollView {
 
     TextView ayahView = new TextView(context);
     ayahView.setTextAppearance(context, textStyle);
-    ayahView.setTextColor(Color.WHITE);
+    ayahView.setTextColor(ContextCompat.getColor(context, R.color.text_primary));
     ayahView.setTextSize(fontSize);
 
     // translation

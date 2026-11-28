@@ -196,6 +196,9 @@ public class IconPageIndicator extends HorizontalScrollView implements
     for (int i = 0; i < count; i++) {
       ImageView view = new ImageView(getContext(), null, R.attr.actionButtonStyle);
       view.setImageResource(iconAdapter.getIconResId(i));
+      // لون الأيقونة بيتبع الوضع الفاتح أو الداكن
+      view.setColorFilter(androidx.core.content.ContextCompat.getColor(getContext(),
+          com.alaaeltaweel.thikrallah.R.color.text_primary));
       view.setTag(i);
       view.setOnClickListener(this);
       mIconsLayout.addView(view, new LayoutParams(WRAP_CONTENT, MATCH_PARENT));
