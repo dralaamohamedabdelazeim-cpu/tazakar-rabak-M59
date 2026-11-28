@@ -26,6 +26,11 @@
     <PreferenceCategory
         android:title="@string/athan_type"
         android:layout="@layout/preference_catagory">
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="show_athan_screen"
+            android:title="إظهار شاشة الأذان"
+            android:summary="لو قفلتها، الأذان يشتغل بالصوت من غير ما الشاشة تفتح" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="gradual_volume"
