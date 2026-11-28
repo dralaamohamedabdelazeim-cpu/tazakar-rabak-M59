@@ -95,6 +95,11 @@ public class LibraryActivity extends AppCompatActivity {
             final String slug = e[0];
             final String name = e[1];
             final boolean installed = TafsirStore.isInstalled(this, slug);
+            final boolean bundled = TafsirStore.isBundled(this, slug);
+            // لو المستخدم كان محمّل نفس التفسير قبل كده، نمسح النسخة القديمة ونوفر مساحة
+            if (bundled && TafsirStore.dir(this, slug).exists()) {
+                TafsirStore.delete(this, slug);
+            }
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -109,7 +114,9 @@ public class LibraryActivity extends AppCompatActivity {
             TextView title = LibUi.text(this, name, 17, LibUi.TEXT);
             info.addView(title);
             String stateText = "لم يُحمَّل بعد";
-            if (installed) {
+            if (bundled) {
+                stateText = "مدمج في التطبيق (بدون تحميل)";
+            } else if (installed) {
                 long mb = TafsirStore.sizeOnDisk(this, slug) / (1024 * 1024);
                 stateText = "تم التحميل (" + mb + " ميجا)";
             }
@@ -133,7 +140,7 @@ public class LibraryActivity extends AppCompatActivity {
                     }
                 }
             });
-            if (installed) {
+            if (installed && !bundled) {
                 Button del = LibUi.button(this, "حذف");
                 row.addView(del, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));

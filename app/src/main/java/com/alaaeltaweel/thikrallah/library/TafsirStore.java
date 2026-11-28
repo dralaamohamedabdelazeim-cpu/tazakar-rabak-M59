@@ -79,8 +79,23 @@ public class TafsirStore {
         return new File(new File(ctx.getFilesDir(), "tafsir"), slug);
     }
 
+    /** التفسير المدمج جوه التطبيق (بيتضاف وقت البناء في assets/tafsir) */
+    private static final String BUNDLED_SLUG = "ar-tafsir-ibn-kathir";
+
+    public static boolean isBundled(Context ctx, String slug) {
+        if (!BUNDLED_SLUG.equals(slug)) {
+            return false;
+        }
+        try {
+            ctx.getAssets().open("tafsir/" + slug + "/" + TOTAL_SURAS + ".json").close();
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     public static boolean isInstalled(Context ctx, String slug) {
-        return new File(dir(ctx, slug), ".done").exists();
+        return isBundled(ctx, slug) || new File(dir(ctx, slug), ".done").exists();
     }
 
     public static ArrayList<String> installedSlugs(Context ctx) {
@@ -123,8 +138,10 @@ public class TafsirStore {
         if (key.equals(cacheKey) && cacheValue != null) {
             return cacheValue;
         }
-        File f = new File(dir(ctx, slug), sura + ".json");
-        byte[] bytes = readAll(new FileInputStream(f));
+        InputStream in = isBundled(ctx, slug)
+                ? ctx.getAssets().open("tafsir/" + slug + "/" + sura + ".json")
+                : new FileInputStream(new File(dir(ctx, slug), sura + ".json"));
+        byte[] bytes = readAll(in);
         JSONArray arr = new JSONArray(new String(bytes, "UTF-8"));
         TreeMap<Integer, String> map = new TreeMap<>();
         for (int i = 0; i < arr.length(); i++) {
