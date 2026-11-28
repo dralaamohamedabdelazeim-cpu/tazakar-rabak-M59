@@ -242,49 +242,53 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                 }
             }
 
-            Intent athanIntent = new Intent(context, AthanScreenActivity.class);
-            athanIntent.putExtras(data);
-            athanIntent.putExtra("isCallInProgress", isInCall);
-            athanIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP |
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            // المستخدم يقدر يخفي شاشة الأذان (والنافذة العائمة)، والصوت شغال من فوق
+            if (PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("show_athan_screen", true)) {
+                Intent athanIntent = new Intent(context, AthanScreenActivity.class);
+                athanIntent.putExtras(data);
+                athanIntent.putExtra("isCallInProgress", isInCall);
+                athanIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP |
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
-            // ✅ محاولة فتح الشاشة مباشرة - بتنجح غالبًا لو النظام سامح بالفتح من الخلفية
-            try {
-                context.startActivity(athanIntent);
-            } catch (Exception e) {
-                Log.e(TAG, "Direct startActivity for athan screen failed: " + e.getMessage());
-            }
-
-            // ✅ خط دفاع إضافي مستقل - نافذة عائمة، بس بس لو الشاشة العادية فعلاً فشلت تفتح.
-            // بدل ما نشغلها فورًا كل مرة (وده كان بيعمل إشعار زيادة يظهر ويختفي بسرعة حتى
-            // لو الشاشة فتحت تمام)، بنستنى شوية ونتأكد إن AthanScreenActivity معملتش onResume
-            // فعلاً - ولو فتحت، منشغلش النافذة العائمة خالص.
-            final Context appContext = context.getApplicationContext();
-            final Bundle overlayData = data;
-            final PendingResult pendingResult = goAsync();
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                // ✅ محاولة فتح الشاشة مباشرة - بتنجح غالبًا لو النظام سامح بالفتح من الخلفية
                 try {
-                    if (!com.alaaeltaweel.thikrallah.Notification.AthanScreenActivity.hasOpenedSuccessfully) {
-                        Log.d(TAG, "Real athan screen did not open in time - starting overlay fallback");
-                        Intent overlayIntent = new Intent(appContext, com.alaaeltaweel.thikrallah.Notification.AthanOverlayService.class);
-                        overlayIntent.putExtras(overlayData);
-                        try {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                appContext.startForegroundService(overlayIntent);
-                            } else {
-                                appContext.startService(overlayIntent);
-                            }
-                        } catch (Exception e) {
-                            Log.e(TAG, "Failed to start athan overlay fallback: " + e.getMessage());
-                        }
-                    } else {
-                        Log.d(TAG, "Real athan screen opened successfully - overlay fallback not needed");
-                    }
-                } finally {
-                    pendingResult.finish();
+                    context.startActivity(athanIntent);
+                } catch (Exception e) {
+                    Log.e(TAG, "Direct startActivity for athan screen failed: " + e.getMessage());
                 }
-            }, 2500);
+
+                // ✅ خط دفاع إضافي مستقل - نافذة عائمة، بس بس لو الشاشة العادية فعلاً فشلت تفتح.
+                // بدل ما نشغلها فورًا كل مرة (وده كان بيعمل إشعار زيادة يظهر ويختفي بسرعة حتى
+                // لو الشاشة فتحت تمام)، بنستنى شوية ونتأكد إن AthanScreenActivity معملتش onResume
+                // فعلاً - ولو فتحت، منشغلش النافذة العائمة خالص.
+                final Context appContext = context.getApplicationContext();
+                final Bundle overlayData = data;
+                final PendingResult pendingResult = goAsync();
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    try {
+                        if (!com.alaaeltaweel.thikrallah.Notification.AthanScreenActivity.hasOpenedSuccessfully) {
+                            Log.d(TAG, "Real athan screen did not open in time - starting overlay fallback");
+                            Intent overlayIntent = new Intent(appContext, com.alaaeltaweel.thikrallah.Notification.AthanOverlayService.class);
+                            overlayIntent.putExtras(overlayData);
+                            try {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    appContext.startForegroundService(overlayIntent);
+                                } else {
+                                    appContext.startService(overlayIntent);
+                                }
+                            } catch (Exception e) {
+                                Log.e(TAG, "Failed to start athan overlay fallback: " + e.getMessage());
+                            }
+                        } else {
+                            Log.d(TAG, "Real athan screen opened successfully - overlay fallback not needed");
+                        }
+                    } finally {
+                        pendingResult.finish();
+                    }
+                }, 2500);
+            }
 
         } else {
 
