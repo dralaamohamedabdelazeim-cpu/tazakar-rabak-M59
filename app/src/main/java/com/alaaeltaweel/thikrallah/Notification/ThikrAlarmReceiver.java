@@ -409,7 +409,6 @@ private void startReminderSound(Context context, String kind, String prayerKey, 
     private boolean startAnnouncementIfEnabled(Context context, String dataType) {
         try {
             SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(context);
-            if (!p.getBoolean("announce_before_athan", true)) return false;
             android.media.AudioManager am = (android.media.AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
             if (am != null && am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL) return false;
 
