@@ -27,7 +27,7 @@
       android:layout_width="0dp"
       android:layout_height="48dp"
       android:layout_weight="1"
-      android:textColor="#F3F4E6"
+      android:textColor="@color/text_primary"
       android:gravity="center_vertical"
       />
 </LinearLayout>
