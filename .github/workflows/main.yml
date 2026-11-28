@@ -34,6 +34,58 @@ jobs:
       - name: Decode Keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > app/keystore.jks
 
+      - name: Bundle Tafsir Ibn Kathir
+        run: |
+          python3 - <<'PY'
+          import json, os, re, time, urllib.request
+
+          slug = 'ar-tafsir-ibn-kathir'
+          out_dir = 'app/src/main/assets/tafsir/' + slug
+          bases = ['https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/',
+                   'https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/']
+
+          def clean(t):
+              t = re.sub(r'\[\[.*?\]\]', '', t, flags=re.S)
+              t = re.sub(r'[ \t]{2,}', ' ', t)
+              return re.sub(r'\n{3,}', '\n\n', t).strip()
+
+          def convert(root):
+              items = root if isinstance(root, list) else (root.get('ayahs') or root.get('data') or [])
+              pairs = []
+              for e in items:
+                  n = e.get('ayah', e.get('ayah_number', e.get('number', 0)))
+                  if int(n) > 0:
+                      pairs.append([int(n), clean(e.get('text') or '')])
+              if not any(text for _, text in pairs):
+                  raise ValueError('empty sura')
+              return pairs
+
+          def fetch(sura):
+              error = None
+              for attempt in range(3):
+                  for base in bases:
+                      try:
+                          url = base + slug + '/' + str(sura) + '.json'
+                          with urllib.request.urlopen(url, timeout=60) as r:
+                              return convert(json.loads(r.read().decode('utf-8')))
+                      except Exception as ex:
+                          error = ex
+                  time.sleep(3)
+              raise SystemExit('Tafsir download failed, sura %d: %s' % (sura, error))
+
+          os.makedirs(out_dir, exist_ok=True)
+          total = 0
+          for sura in range(1, 115):
+              path = out_dir + '/' + str(sura) + '.json'
+              with open(path, 'w', encoding='utf-8') as f:
+                  json.dump(fetch(sura), f, ensure_ascii=False, separators=(',', ':'))
+              total += os.path.getsize(path)
+          import zlib
+          packed = sum(len(zlib.compress(open(out_dir + '/' + str(s) + '.json', 'rb').read(), 9))
+                       for s in range(1, 115))
+          print('Tafsir bundled: %.1f MB raw, about %.1f MB inside APK' % (total / 1e6, packed / 1e6))
+          PY
+
       - name: Build Release APK
         run: ./gradlew assembleRelease --no-daemon
         env:
