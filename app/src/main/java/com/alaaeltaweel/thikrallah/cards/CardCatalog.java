@@ -726,6 +726,28 @@ public final class CardCatalog {
         });
         // التعزية: زخارف هادية بس (من غير فوانيس أو إشراق)
         useStyles("condolence", new int[]{1, 4, 9, 3});
+        // الهلال للمناسبات الدينية بس
+        for (String id : new String[]{"newborn", "wedding", "wedding_invite", "success", "get_well",
+                "mothers_day", "new_job", "engagement", "new_home", "travel_return", "birthday"}) {
+            removeMoon(id);
+        }
+    }
+
+    /** بيبدل أي نمط فيه هلال بنمط مشابه من غيره */
+    private static void removeMoon(String occasionId) {
+        for (Occasion o : OCCASIONS) {
+            if (!o.id.equals(occasionId)) continue;
+            for (int i = 0; i < o.templates.size(); i++) {
+                Template t = o.templates.get(i);
+                int style = t.styleIndex;
+                if (style == 0) style = 5;        // هلال ونجوم ← نجوم
+                else if (style == 6) style = 3;   // مسجد وهلال ← مسجد
+                else if (style == 7) style = 9;   // محراب وهلال ← محراب وزخرفة
+                else if (style == 8) style = 4;   // إشراق ← نقاط
+                o.templates.set(i, new Template(t.id, t.occasionId, t.headline, t.body, t.details,
+                        style, t.paletteIndex, t.textColor));
+            }
+        }
     }
 
     private static void useStyles(String occasionId, int[] styles) {
