@@ -55,10 +55,10 @@
             android:title="قفل الأذان عند الضغط على أزرار الصوت" />
 
         <CheckBoxPreference
-            android:defaultValue="true"
-            android:key="announce_before_athan"
-            android:title="إعلان الصلاة قبل الأذان"
-            android:summary="صوت قصير (حان الآن موعد صلاة ...) ثم يبدأ الأذان بعده بثواني" />
+            android:persistent="false"
+            android:key="announce_all"
+            android:title="إعلان الصلاة قبل الأذان (الكل)"
+            android:summary="يفتح أو يقفل الإعلان لكل الصلوات، وتقدر تغير كل صلاة لوحدها من شاشة المواقيت" />
 
     <com.alaaeltaweel.thikrallah.Utilities.MyListPreference
         android:defaultValue="9"
