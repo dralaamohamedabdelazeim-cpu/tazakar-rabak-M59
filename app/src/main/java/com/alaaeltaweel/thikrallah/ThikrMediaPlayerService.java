@@ -519,6 +519,16 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
                 0, resultIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
+        // لو شاشة الأذان مقفولة من الإعدادات: الضغط على الإشعار يوقف الأذان بدل ما يفتح الشاشة
+        if (isCurrentlyAthan && !android.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                .getBoolean("show_athan_screen", true)) {
+            Intent stopIntent = new Intent(this, ThikrMediaPlayerService.class);
+            stopIntent.putExtra("ACTION", MEDIA_PLAYER_STOP);
+            stopIntent.putExtra("com.alaaeltaweel.thikrallah.datatype", this.getThikrType());
+            launchAppPendingIntent = PendingIntent.getService(this, 2, stopIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+
 
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
