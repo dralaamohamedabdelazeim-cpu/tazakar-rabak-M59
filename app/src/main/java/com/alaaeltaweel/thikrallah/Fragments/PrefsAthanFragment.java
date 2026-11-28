@@ -32,6 +32,27 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		// Load the preferences from an XML resource
 		addPreferencesFromResource(R.xml.preferences_athan);
 		initSummary(getPreferenceScreen());
+		setupAnnounceAll();
+	}
+
+	private static final String[] ANNOUNCE_KEYS = {
+			"announce_fajr", "announce_dhuhr", "announce_asr", "announce_maghrib", "announce_isha"};
+
+	/** الزرار العام: بيفتح أو يقفل إعلان كل الصلوات مرة واحدة */
+	private void setupAnnounceAll() {
+		androidx.preference.CheckBoxPreference all = findPreference("announce_all");
+		if (all == null) return;
+		SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(
+				requireContext().getApplicationContext());
+		boolean allOn = true;
+		for (String key : ANNOUNCE_KEYS) allOn &= prefs.getBoolean(key, true);
+		all.setChecked(allOn); // متعلّم بس لو الخمس صلوات مفتوحين
+		all.setOnPreferenceChangeListener((preference, value) -> {
+			SharedPreferences.Editor editor = prefs.edit();
+			for (String key : ANNOUNCE_KEYS) editor.putBoolean(key, (Boolean) value);
+			editor.apply();
+			return true;
+		});
 	}
 	@Override
 	public void onAttach(Context context) {

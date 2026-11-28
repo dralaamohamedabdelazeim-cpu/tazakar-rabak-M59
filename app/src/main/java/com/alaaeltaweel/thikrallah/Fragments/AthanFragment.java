@@ -463,6 +463,16 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         PreferenceManager.getDefaultSharedPreferences(this.getContext()).registerOnSharedPreferenceChangeListener(prefListener);
         this.updateprayerTimes();
         HijriDate.setText(getHijriDate());
+        // لو الزرار العام اتغير من الإعدادات، نحدّث مفاتيح الصلوات
+        refreshAnnounce(announceCheck1, "fajr");
+        refreshAnnounce(announceCheck2, "dhuhr");
+        refreshAnnounce(announceCheck3, "asr");
+        refreshAnnounce(announceCheck4, "maghrib");
+        refreshAnnounce(announceCheck5, "isha");
+    }
+
+    private void refreshAnnounce(SwitchCompat check, String key) {
+        if (check != null) check.setChecked(mPrefs.getBoolean("announce_" + key, true));
     }
 
     @Override
