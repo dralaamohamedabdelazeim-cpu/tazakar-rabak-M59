@@ -33,6 +33,29 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		addPreferencesFromResource(R.xml.preferences_athan);
 		initSummary(getPreferenceScreen());
 		setupAnnounceAll();
+		setupReminderLog();
+	}
+
+	private void setupReminderLog() {
+		Preference button = findPreference("reminder_log_button");
+		if (button == null) return;
+		button.setOnPreferenceClickListener(preference -> {
+			final android.content.Context context = requireContext();
+			final String log = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext())
+					.getString("reminder_log", "");
+			new android.app.AlertDialog.Builder(context)
+					.setTitle("سجل التنبيهات (الأحدث فوق)")
+					.setMessage(log.isEmpty() ? "لسه مفيش حاجة متسجلة" : log.replace("\n", "\n\n"))
+					.setPositiveButton("نسخ", (dialog, which) -> {
+						android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+								context.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+						if (clipboard != null) clipboard.setPrimaryClip(
+								android.content.ClipData.newPlainText("reminder_log", log));
+					})
+					.setNegativeButton("إغلاق", null)
+					.show();
+			return true;
+		});
 	}
 
 	private static final String[] ANNOUNCE_KEYS = {
