@@ -321,6 +321,7 @@ public class AthanTimerService extends Service {
 						Intent i2 = new Intent(mContext, ThikrAlarmReceiver.class);
 						i2.putExtra("com.alaaeltaweel.thikrallah.datatype", MyAlarmsManager.DATA_TYPE_PRE_ATHAN + "_" + fKey);
 						i2.putExtra("prayer_name", fKey);
+						i2.putExtra("from_watchdog", true);
 						mContext.sendBroadcast(i2);
 						Timber.tag(TAG).d("Watchdog fired pre-athan for " + fKey);
 					});
@@ -347,6 +348,7 @@ public class AthanTimerService extends Service {
 					i2.putExtra("com.alaaeltaweel.thikrallah.datatype", "iqama");
 					i2.putExtra("prayer_name", fKey);
 					i2.putExtra("iqama_sound", fSound);
+					i2.putExtra("from_watchdog", true);
 					mContext.sendBroadcast(i2);
 					Timber.tag(TAG).d("Watchdog fired iqama for " + fKey);
 				});

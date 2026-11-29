@@ -131,6 +131,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                 currentPreMinutes.equals(lastPreMinutesUsed);
             if (samePreOccurrence) {
                 Log.d(TAG, "Pre-athan already shown for this exact setting today, skipping: " + prayerName);
+                logReminder(context, data, "اقتربت", prayerName, "اتمنع (تكرار)");
                 if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
                 return;
             }
@@ -139,6 +140,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                     .putString("last_preathan_minutes_used_" + prayerName, currentPreMinutes)
                     .apply();
 
+            logReminder(context, data, "اقتربت", prayerName, "اتبعت للتشغيل");
             showPreAthanNotification(context, prayerName);
             if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
             return;
@@ -163,6 +165,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                 currentIqamaMinutes.equals(lastIqamaMinutesUsed);
             if (sameIqamaOccurrence) {
                 Log.d(TAG, "Iqama already shown for this exact setting today, skipping: " + prayerName);
+                logReminder(context, data, "إقامة", prayerName, "اتمنع (تكرار)");
                 if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
                 return;
             }
@@ -170,6 +173,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                     .putLong("last_iqama_time_" + prayerName, System.currentTimeMillis())
                     .putString("last_iqama_minutes_used_" + prayerName, currentIqamaMinutes)
                     .apply();
+            logReminder(context, data, "إقامة", prayerName, "اتبعت للتشغيل");
             showIqamaNotification(context, prayerName, iqamaSound);
             if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
             return;
@@ -441,6 +445,31 @@ private void startReminderSound(Context context, String kind, String prayerKey, 
         } catch (Exception e) {
             Log.e(TAG, "announcement start failed: " + e.getMessage());
             return false;
+        }
+    }
+
+    /** سجل تشخيصي لطلبات "اقتربت الصلاة" والإقامة (آخر 50 طلب). مبيغيرش أي تشغيل */
+    private static void logReminder(Context context, android.os.Bundle data, String kind,
+                                    String prayer, String result) {
+        try {
+            SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(context);
+            String time = new java.text.SimpleDateFormat("dd/MM HH:mm:ss.SSS", java.util.Locale.US)
+                    .format(new java.util.Date());
+            String source = data.getBoolean("from_watchdog", false) ? "الاحتياطي" : "المنبه العادي";
+            android.media.AudioManager am =
+                    (android.media.AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            String ringer = am == null ? "?" : am.getRingerMode()
+                    == android.media.AudioManager.RINGER_MODE_NORMAL ? "عادي" : "صامت/هزاز";
+            String line = time + " | " + kind + " " + prayer + " | " + source + " | " + result
+                    + " | الموبايل: " + ringer;
+            String[] old = p.getString("reminder_log", "").split("\n");
+            StringBuilder out = new StringBuilder(line); // الأحدث فوق
+            for (int i = 0; i < old.length && i < 49; i++) {
+                if (!old[i].isEmpty()) out.append('\n').append(old[i]);
+            }
+            p.edit().putString("reminder_log", out.toString()).apply();
+        } catch (Exception e) {
+            Log.e("ThikrAlarmReceiver", "logReminder failed: " + e.getMessage());
         }
     }
 
