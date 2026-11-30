@@ -54,12 +54,6 @@
             android:key="lock_athan_on_volume_buttons"
             android:title="قفل الأذان عند الضغط على أزرار الصوت" />
 
-        <Preference
-            android:persistent="false"
-            android:key="reminder_log_button"
-            android:title="سجل التنبيهات"
-            android:summary="آخر طلبات اقتربت الصلاة والإقامة" />
-
         <CheckBoxPreference
             android:persistent="false"
             android:key="announce_all"
