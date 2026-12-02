@@ -44,7 +44,7 @@ if (intent.getBooleanExtra("isWatchdog", false)) {
                 || intent.getAction().equalsIgnoreCase("com.htc.intent.action.QUICKBOOT_POWERON")) {
 
                 MyAlarmsManager manager = new MyAlarmsManager(context.getApplicationContext());
-                   manager.UpdateAllApplicableAlarms(); 
+                   
 
                 // ✅ تذكيرات الصلاة والأذكار (ReminderScheduler) كانت بتتسجل بس لما المستخدم
                 // يفتح الشاشة الرئيسية - وبما إن كل المنبهات بتتمسح تلقائيًا بعد أي إعادة تشغيل
