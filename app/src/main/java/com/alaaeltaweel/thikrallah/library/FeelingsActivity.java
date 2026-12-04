@@ -162,7 +162,7 @@ public class FeelingsActivity extends AppCompatActivity {
         row.addView(smallButton("كصورة", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                CardShare.open(FeelingsActivity.this, feeling, text, source);
+                CardShare.open(FeelingsActivity.this, "", text, source);
             }
         }));
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
