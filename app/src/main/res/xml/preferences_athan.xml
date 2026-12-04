@@ -28,6 +28,11 @@
         android:layout="@layout/preference_catagory">
         <SwitchPreferenceCompat
             android:defaultValue="true"
+            android:key="eid_takbeer_enabled"
+            android:title="تكبيرات العيد"
+            android:summary="تكبير بعد الصلوات في أيام العيد وعند صلاة العيد (الفطر: من مغرب آخر يوم رمضان، الأضحى: من فجر عرفة لعصر 13 ذو الحجة)" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
             android:key="show_athan_screen"
             android:title="إظهار شاشة الأذان"
             android:summary="لو قفلتها، الأذان يشتغل بالصوت من غير ما الشاشة تفتح" />
