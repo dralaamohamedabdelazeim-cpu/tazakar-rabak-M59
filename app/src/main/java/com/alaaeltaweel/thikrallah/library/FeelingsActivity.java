@@ -1,89 +1,73 @@
 package com.alaaeltaweel.thikrallah.library;
 
-import android.content.DialogInterface;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Html;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.alaaeltaweel.thikrallah.hisnulmuslim.DuaDetailActivity;
+import com.alaaeltaweel.thikrallah.cards.CardShare;
+import com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource;
+import com.alaaeltaweel.thikrallah.hisnulmuslim.database.ExternalDbOpenHelper;
 
 /**
- * دعاء حسب حالتك: بتختار شعورك أو موقفك، وبيفتحلك الأدعية المناسبة من حصن المسلم
- * (نفس النصوص الموجودة في التطبيق، من غير أي إضافة).
+ * دعاء حسب حالتك: بتختار شعورك فتظهر لك الأدعية نفسها (من قاعدة حصن المسلم الموجودة في
+ * التطبيق، بنصها وبمصدرها)، ومعاها نسخ ومشاركة كنص أو كصورة.
  */
 public class FeelingsActivity extends AppCompatActivity {
 
-    private static final class Group {
-        final int id;
-        final String title;
-
-        Group(int id, String title) {
-            this.id = id;
-            this.title = title;
-        }
-    }
-
     private static final class Feeling {
         final String name;
-        final Group[] groups;
+        final int[] duaIds; // أرقام الأدعية في جدول dua بقاعدة حصن المسلم
 
-        Feeling(String name, Group... groups) {
+        Feeling(String name, int... duaIds) {
             this.name = name;
-            this.groups = groups;
+            this.duaIds = duaIds;
         }
     }
 
-    // أرقام المجموعات هي نفسها أرقام أبواب حصن المسلم داخل التطبيق
     private static final Feeling[] FEELINGS = {
-            new Feeling("حزين أو مهموم",
-                    new Group(34, "دعاء الهم والحزن"), new Group(35, "دعاء الكرب"),
-                    new Group(46, "إذا وقع ما لا ترضاه أو غُلبت على أمرك")),
-            new Feeling("قلقان أو خايف",
-                    new Group(126, "ما يقال عند الفزع"), new Group(39, "إذا خفت قوماً"),
-                    new Group(37, "من خاف ظلم السلطان")),
-            new Feeling("عليّ دين أو الأمور واقفة",
-                    new Group(41, "دعاء قضاء الدين"), new Group(43, "دعاء من استصعب عليه أمر")),
-            new Feeling("غضبان",
-                    new Group(82, "دعاء الغضب"), new Group(45, "دعاء طرد الشيطان ووساوسه")),
-            new Feeling("محتار في قرار",
-                    new Group(26, "دعاء صلاة الاستخارة"), new Group(43, "دعاء من استصعب عليه أمر")),
-            new Feeling("تعبان أو مريض",
-                    new Group(124, "إذا أحسست وجعاً في جسدك"), new Group(49, "الدعاء للمريض في عيادته"),
-                    new Group(51, "دعاء المريض الذي يئس من حياته")),
-            new Feeling("أذنبت وعايز أتوب",
-                    new Group(44, "ما يقول ويفعل من أذنب ذنباً"), new Group(129, "الاستغفار والتوبة")),
-            new Feeling("الوسواس بيضايقني",
-                    new Group(42, "الوسوسة في الصلاة والقراءة"), new Group(45, "دعاء طرد الشيطان ووساوسه"),
-                    new Group(40, "من أصابه شك في الإيمان")),
-            new Feeling("فرحان وشاكر",
-                    new Group(106, "إذا أتاك أمر يسرّك أو تكرهه"), new Group(122, "عند التعجب والأمر السار"),
-                    new Group(87, "الدعاء لمن صنع إليك معروفاً")),
-            new Feeling("مسافر",
-                    new Group(96, "دعاء السفر"), new Group(95, "دعاء الركوب"),
-                    new Group(104, "إذا نزلت منزلاً في سفر"), new Group(105, "ذكر الرجوع من السفر")),
-            new Feeling("خايف من العين والحسد",
-                    new Group(125, "من خشي أن يصيب شيئاً بعينه")),
-            new Feeling("فقدت حد أو أصابتني مصيبة",
-                    new Group(53, "دعاء من أصيب بمصيبة"), new Group(57, "دعاء التعزية"),
-                    new Group(59, "الدعاء بعد دفن الميت")),
+            new Feeling("حزين أو مهموم", 120, 121, 122, 123, 124, 125),
+            new Feeling("قلقان أو خايف", 245, 132, 129, 130),
+            new Feeling("عليّ دين أو الأمور واقفة", 136, 137, 139),
+            new Feeling("غضبان", 193),
+            new Feeling("محتار في قرار", 74),
+            new Feeling("تعبان أو مريض", 243, 147, 148),
+            new Feeling("أذنبت وعايز أتوب", 248, 250),
+            new Feeling("الوسواس بيضايقني", 138, 134, 135),
+            new Feeling("فرحان وشاكر", 218, 198),
+            new Feeling("مسافر", 207, 206, 216, 217),
+            new Feeling("خايف من العين والحسد", 244),
+            new Feeling("فقدت حد أو أصابتني مصيبة", 154, 162, 164),
     };
+
+    private Feeling current; // null = شاشة اختيار الشعور
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LibUi.init(this);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("دعاء حسب حالتك");
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
+        showFeelings();
+    }
+
+    private LinearLayout newPage(String title) {
+        if (getSupportActionBar() != null) getSupportActionBar().setTitle(title);
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(LibUi.PAGE_BG);
         LinearLayout root = new LinearLayout(this);
@@ -93,8 +77,13 @@ public class FeelingsActivity extends AppCompatActivity {
         LibUi.rtl(root);
         sv.addView(root);
         setContentView(sv);
+        return root;
+    }
 
-        root.addView(LibUi.text(this, "اختر اللي بتحس بيه، وهيظهرلك الأدعية المناسبة من حصن المسلم.", 15, LibUi.GREY));
+    private void showFeelings() {
+        current = null;
+        LinearLayout root = newPage("دعاء حسب حالتك");
+        root.addView(LibUi.text(this, "اختر اللي بتحس بيه، وهيظهرلك الدعاء المناسب بنصه ومصدره.", 15, LibUi.GREY));
         for (final Feeling f : FEELINGS) {
             Button b = LibUi.button(this, f.name);
             b.setTextSize(18);
@@ -105,43 +94,115 @@ public class FeelingsActivity extends AppCompatActivity {
             b.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    open(f);
+                    showDuas(f);
                 }
             });
         }
     }
 
-    private void open(final Feeling f) {
-        if (f.groups.length == 1) {
-            openGroup(f.groups[0]);
+    private void showDuas(Feeling f) {
+        current = f;
+        LinearLayout root = newPage(f.name);
+        SQLiteDatabase db = ExternalDbOpenHelper.getInstance(this).getDb();
+        if (db == null) {
+            root.addView(LibUi.text(this, "قاعدة الأدعية غير جاهزة، جرّب تاني بعد لحظات.", 16, LibUi.TEXT));
             return;
         }
-        String[] titles = new String[f.groups.length];
-        for (int i = 0; i < titles.length; i++) {
-            titles[i] = f.groups[i].title;
+        for (int id : f.duaIds) {
+            Cursor c = null;
+            try {
+                c = db.rawQuery("SELECT ar_dua, en_reference FROM dua WHERE _id = ?",
+                        new String[]{String.valueOf(id)});
+                if (c.moveToFirst()) {
+                    addDuaCard(root, f.name, Html.fromHtml(c.getString(0)).toString().trim(),
+                            HisnSource.arabic(c.getString(1)));
+                }
+            } finally {
+                if (c != null) c.close();
+            }
         }
-        new AlertDialog.Builder(this)
-                .setTitle(f.name)
-                .setItems(titles, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        openGroup(f.groups[which]);
-                    }
-                })
-                .show();
     }
 
-    private void openGroup(Group g) {
-        Intent intent = new Intent(this, DuaDetailActivity.class);
-        intent.putExtra("dua_id", g.id);
-        intent.putExtra("dua_title", g.title);
-        startActivity(intent);
+    private void addDuaCard(LinearLayout root, final String feeling, final String text, final String source) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        LibUi.rtl(card);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(LibUi.PANEL_BG);
+        bg.setCornerRadius(LibUi.dp(this, 10));
+        card.setBackground(bg);
+        int p = LibUi.dp(this, 14);
+        card.setPadding(p, p, p, p);
+
+        card.addView(LibUi.text(this, text, 22, LibUi.TEXT));
+        if (!source.isEmpty()) {
+            card.addView(LibUi.text(this, source, 14, LibUi.GREY));
+        }
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LibUi.rtl(row);
+        row.addView(smallButton("نسخ", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("dua", fullText(text, source)));
+                Toast.makeText(FeelingsActivity.this, "تم النسخ", Toast.LENGTH_SHORT).show();
+            }
+        }));
+        row.addView(smallButton("مشاركة نص", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("text/plain");
+                share.putExtra(Intent.EXTRA_TEXT, fullText(text, source));
+                startActivity(Intent.createChooser(share, "مشاركة الدعاء"));
+            }
+        }));
+        row.addView(smallButton("كصورة", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                CardShare.open(FeelingsActivity.this, feeling, text, source);
+            }
+        }));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = LibUi.dp(this, 8);
+        card.addView(row, rp);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = LibUi.dp(this, 10);
+        root.addView(card, lp);
+    }
+
+    private static String fullText(String text, String source) {
+        return source.isEmpty() ? text : text + "\n\n(" + source + ")";
+    }
+
+    private Button smallButton(String title, View.OnClickListener l) {
+        Button b = LibUi.button(this, title);
+        b.setTextSize(14);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LibUi.dp(this, 44), 1f);
+        lp.setMargins(LibUi.dp(this, 3), 0, LibUi.dp(this, 3), 0);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (current != null) {
+            showFeelings();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
-            finish();
+            onBackPressed();
             return true;
         }
         return super.onOptionsItemSelected(item);
