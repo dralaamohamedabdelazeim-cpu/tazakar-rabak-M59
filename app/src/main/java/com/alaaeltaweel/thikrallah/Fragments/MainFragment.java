@@ -95,6 +95,7 @@ public class MainFragment extends Fragment {
         Button button_cards = (Button) view.findViewById(R.id.button_cards);
         Button button_radio = (Button) view.findViewById(R.id.button_radio);
         Button button_library = (Button) view.findViewById(R.id.button_library);
+        Button button_tools = (Button) view.findViewById(R.id.button_tools);
         
         // ✅ Views التاريخ والرمضان
         textGregorianDate  = view.findViewById(R.id.text_gregorian_date);
@@ -181,6 +182,8 @@ public class MainFragment extends Fragment {
             intent.setClass(v.getContext(), RadioActivity.class);
             startActivityForResult(intent, 0);
         });
+        button_tools.setOnClickListener(v -> startActivity(
+                new Intent(v.getContext(), com.alaaeltaweel.thikrallah.library.MuslimToolsActivity.class)));
         button_library.setOnClickListener(v -> {
             Intent intent = new Intent();
             intent.setClass(v.getContext(), LibraryActivity.class);
