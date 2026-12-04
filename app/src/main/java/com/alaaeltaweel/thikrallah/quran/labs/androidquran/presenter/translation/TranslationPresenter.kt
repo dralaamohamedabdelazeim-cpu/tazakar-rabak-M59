@@ -63,6 +63,7 @@ internal class TranslationPresenter @Inject internal constructor(translationMode
         val bounds = SuraAyah(ayah.sura, ayah.ayah)
         activity.shareAyahLink(bounds, bounds)
       }
+      R.id.cab_share_ayah_card -> shareUtil.shareAyahInfoAsCard(activity, ayah)
       R.id.cab_share_ayah_text, R.id.cab_copy_ayah -> {
         val shareText = shareUtil.getShareText(activity, ayah, translationNames)
         if (actionId == R.id.cab_share_ayah_text) {
