@@ -462,6 +462,28 @@
 
             </LinearLayout>
 
+            <!-- أدعية وعبادات (بعرض الشاشة) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/button_tools"
+                    android:layout_width="0dp"
+                    android:layout_height="130dp"
+                    android:layout_weight="1"
+                    android:layout_margin="8dp"
+                    android:background="@drawable/card_bg"
+                    android:drawableTop="@drawable/hisn_almuslim"
+                    android:text="أدعية وعبادات"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:gravity="center"
+                    android:padding="10dp" />
+
+            </LinearLayout>
+
             <!-- متتبع الصلاة -->
             <LinearLayout
                 android:layout_width="match_parent"
