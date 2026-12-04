@@ -111,7 +111,27 @@ public class DuaDetailAdapter extends BaseAdapter {
             final ViewHolder finalHolder = mHolder;
             mHolder.shareButton.setOnClickListener(new View.OnClickListener() {
                 @Override
-                public void onClick(View convertView) {
+                public void onClick(final View convertView) {
+                    new androidx.appcompat.app.AlertDialog.Builder(convertView.getContext())
+                            .setItems(new String[]{"مشاركة كنص", "مشاركة كصورة"},
+                                    new android.content.DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(android.content.DialogInterface d, int choice) {
+                                            if (choice == 1) {
+                                                com.alaaeltaweel.thikrallah.cards.CardShare.open(
+                                                        convertView.getContext(),
+                                                        String.valueOf(myToolbarTitle),
+                                                        finalHolder.tvDuaArabic.getText().toString(),
+                                                        finalHolder.tvDuaReference.getText().toString());
+                                            } else {
+                                                shareDuaAsText(convertView, finalHolder);
+                                            }
+                                        }
+                                    })
+                            .show();
+                }
+
+                private void shareDuaAsText(View convertView, ViewHolder finalHolder) {
                     Intent intent = new Intent();
                     intent.setAction(Intent.ACTION_SEND);
                     intent.putExtra(Intent.EXTRA_TEXT,
