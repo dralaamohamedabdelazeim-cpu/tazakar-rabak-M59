@@ -14,6 +14,7 @@
         android:layout_marginRight="12dp"
         android:layout_marginTop="5dp"
         android:orientation="vertical"
+        app:cardBackgroundColor="@color/panel_bg"
         app:cardCornerRadius="4dp">
 
         <LinearLayout
@@ -37,7 +38,7 @@
                     android:paddingBottom="5dp"
                     android:paddingTop="5dp"
                     android:text="1"
-                    android:textColor="@color/colorPrimary"
+                    android:textColor="@color/accent_color"
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
@@ -50,7 +51,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:text="{gmd-share}"
                     android:textAllCaps="false"
-                    android:textColor="@color/primary_dark_material_light"
+                    android:textColor="@color/text_secondary"
                     android:textSize="24sp" />
 
                 <com.mikepenz.iconics.view.IconicsButton
@@ -61,7 +62,7 @@
                     android:layout_centerVertical="true"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:text="{faw-star-o}"
-                    android:textColor="@color/primary_dark_material_light"
+                    android:textColor="@color/text_secondary"
                     android:textSize="24sp" />
             </RelativeLayout>
 
@@ -79,7 +80,7 @@
                 android:lineSpacingExtra="15dp"
                 android:paddingBottom="10dp"
                 android:paddingTop="10dp"
-                android:textColor="@color/primary_dark_material_light"
+                android:textColor="@color/text_primary"
                 android:textSize="24sp" />
 
             <View
@@ -96,7 +97,7 @@
                 android:paddingBottom="15dp"
                 android:paddingTop="15dp"
                 android:text="Dua Reference"
-                android:textColor="@color/primary_dark_material_light"
+                android:textColor="@color/text_secondary"
                 android:textSize="16sp" />
 
             <View
@@ -113,7 +114,7 @@
                 android:paddingBottom="15dp"
                 android:paddingTop="15dp"
                 android:text="Dua Reference"
-                android:textColor="@color/primary_dark_material_light"
+                android:textColor="@color/text_secondary"
                 android:textSize="16sp" />
         </LinearLayout>
     </androidx.cardview.widget.CardView>
