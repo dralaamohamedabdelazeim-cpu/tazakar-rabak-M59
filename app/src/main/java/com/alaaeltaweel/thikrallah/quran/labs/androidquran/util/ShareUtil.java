@@ -43,6 +43,31 @@ public class ShareUtil {
         Toast.LENGTH_SHORT).show();
   }
 
+  /** مشاركة الآيات كصورة عن طريق محرر البطاقات */
+  public void shareVersesAsCard(Activity activity, List<QuranText> verses) {
+    StringBuilder body = new StringBuilder();
+    for (int i = 0; i < verses.size(); i++) {
+      if (i > 0) body.append(" ");
+      body.append(verses.get(i).getText());
+    }
+    QuranText first = verses.get(0);
+    QuranText last = verses.get(verses.size() - 1);
+    String label = quranInfo.getSuraName(activity, first.getSura(), true) + " " + first.getAyah();
+    if (verses.size() > 1) {
+      label += " - " + (first.getSura() != last.getSura()
+          ? quranInfo.getSuraName(activity, last.getSura(), true) + " " : "") + last.getAyah();
+    }
+    com.alaaeltaweel.thikrallah.cards.CardShare.open(activity, "", "﴿ " + body + " ﴾", "[" + label + "]");
+  }
+
+  /** نفس الفكرة لآية واحدة من شاشة الترجمة */
+  public void shareAyahInfoAsCard(Activity activity, QuranAyahInfo ayahInfo) {
+    if (ayahInfo.arabicText == null) return;
+    String label = quranInfo.getSuraAyahString(activity, ayahInfo.sura, ayahInfo.ayah);
+    com.alaaeltaweel.thikrallah.cards.CardShare.open(
+        activity, "", "﴿ " + ayahInfo.arabicText + " ﴾", "[" + label + "]");
+  }
+
   public void shareVerses(Activity activity, List<QuranText> verses) {
     String text = getShareText(activity, verses);
     shareViaIntent(activity, text, R.string.share_ayah_text);
