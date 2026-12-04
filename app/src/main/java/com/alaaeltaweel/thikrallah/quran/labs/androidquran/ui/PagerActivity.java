@@ -1897,6 +1897,8 @@ public class PagerActivity extends QuranActionBarActivity implements
       }else if (item.getItemId() ==R.id.cab_share_ayah_text){
         shareAyah(start, end, false);
 
+      }else if (item.getItemId() ==R.id.cab_share_ayah_card){
+        shareAyahAsCard(start, end);
       }else if (item.getItemId() ==R.id.cab_copy_ayah){
         shareAyah(start, end, true);
       }else{
@@ -1910,6 +1912,21 @@ public class PagerActivity extends QuranActionBarActivity implements
       }
       return true;
     }
+  }
+
+  private void shareAyahAsCard(SuraAyah start, SuraAyah end) {
+    if (start == null || end == null) {
+      return;
+    } else if (!quranFileUtils.hasArabicSearchDatabase(this)) {
+      showGetRequiredFilesDialog();
+      return;
+    }
+    compositeDisposable.add(
+        arabicDatabaseUtils
+            .getVerses(start, end)
+            .filter(quranAyahs -> quranAyahs.size() > 0)
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe(quranAyahs -> shareUtil.shareVersesAsCard(PagerActivity.this, quranAyahs)));
   }
 
   private void shareAyah(SuraAyah start, SuraAyah end, final boolean isCopy) {
