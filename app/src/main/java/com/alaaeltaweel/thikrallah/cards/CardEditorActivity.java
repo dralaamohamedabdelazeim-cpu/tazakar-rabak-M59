@@ -51,6 +51,9 @@ public class CardEditorActivity extends AppCompatActivity {
 
     public static final String EXTRA_TEMPLATE_ID = "card_template_id";
     public static final String EXTRA_SAVED_ID = "card_saved_id";
+    public static final String EXTRA_CUSTOM_HEADLINE = "card_custom_headline";
+    public static final String EXTRA_CUSTOM_BODY = "card_custom_body";
+    public static final String EXTRA_CUSTOM_DETAILS = "card_custom_details";
     private static final String PREF_SENDER = "cards_sender_name";
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -114,9 +117,24 @@ public class CardEditorActivity extends AppCompatActivity {
             state = saved.state.copy();
             colorTouched = true;
         } else {
+            String customBody = getIntent().getStringExtra(EXTRA_CUSTOM_BODY);
             CardCatalog.Template t = CardCatalog.findTemplate(getIntent().getStringExtra(EXTRA_TEMPLATE_ID));
+            if (t == null && customBody != null) {
+                // نص جاهز (آية/حديث/دعاء): نختار تصميم هادي من قوالب "دعاء وشكر"
+                java.util.List<CardCatalog.Template> pool = CardCatalog.findOccasion("general").templates;
+                t = pool.get((customBody.hashCode() & 0x7fffffff) % pool.size());
+            }
             if (t == null) t = CardCatalog.templateOfDay(this);
             state = CardState.fromTemplate(t, prefs.getString(PREF_SENDER, ""));
+            if (customBody != null) {
+                state.headline = getIntent().getStringExtra(EXTRA_CUSTOM_HEADLINE);
+                state.body = customBody;
+                state.details = getIntent().getStringExtra(EXTRA_CUSTOM_DETAILS);
+                if (state.headline == null) state.headline = "";
+                if (state.details == null) state.details = "";
+                // الآيات بتتكتب بالخط العثماني تلقائياً (النص بيبدأ بقوس الآية)
+                if (customBody.trim().startsWith("\uFD3F")) state.fontIndex = 1;
+            }
         }
 
         preview = findViewById(R.id.img_preview);
