@@ -65,6 +65,7 @@ public class MyAlarmsManager {
    
     // ✅ رمضان
     public static final int requestCodeCannon = 300;
+    public static final int requestCodeEidTakbeer = 310;
     public static final int requestCodeMesaharaty = 301;
     
     // ✅ الـ datatype للتنبيه قبل الصلاة
@@ -281,6 +282,116 @@ public class MyAlarmsManager {
 
          // ✅ جدولة المدفع والمسحراتي في رمضان
         updateRamadanAlarms();
+        updateEidTakbeerAlarm();
+    }
+
+    // ===================== تكبيرات العيد =====================
+    /** بعد الصلاة = وقت الأذان + المدة دي (تقريباً الإقامة + الصلاة) */
+    private static final int TAKBEER_AFTER_ATHAN_MINUTES = 25;
+    /** صلاة العيد = الشروق + المدة دي */
+    private static final int EID_PRAYER_AFTER_SUNRISE_MINUTES = 20;
+
+    /** تاريخ هجري (أم القرى + تعديل المستخدم) ليوم ميلادي: {شهر 1-12، يوم} */
+    private int[] hijriOf(Calendar day) {
+        android.icu.util.IslamicCalendar ic = new android.icu.util.IslamicCalendar();
+        ic.setCalculationType(android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);
+        Calendar noon = (Calendar) day.clone();
+        noon.set(Calendar.HOUR_OF_DAY, 12);
+        int offset = 0;
+        try {
+            offset = Integer.parseInt(sharedPrefs.getString("hijri_offset", "0"));
+        } catch (Exception ignored) {
+        }
+        noon.add(Calendar.DAY_OF_MONTH, offset);
+        ic.setTime(noon.getTime());
+        return new int[]{ic.get(android.icu.util.Calendar.MONTH) + 1, ic.get(android.icu.util.Calendar.DAY_OF_MONTH)};
+    }
+
+    private Calendar timeOn(Calendar day, String hhmm, int addMinutes) {
+        String[] p = hhmm.split(":", 3);
+        Calendar c = (Calendar) day.clone();
+        c.set(Calendar.HOUR_OF_DAY, Integer.parseInt(p[0].trim()));
+        c.set(Calendar.MINUTE, Integer.parseInt(p[1].trim()));
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.MINUTE, addMinutes);
+        return c;
+    }
+
+    /**
+     * بيجدول أقرب تكبير جاي (منبه واحد بس، وبعد ما يشتغل بيجدول اللي بعده):
+     * - الفطر: بعد المغرب والعشاء ليلة العيد، وبعد الفجر يوم العيد، وتكبير صلاة العيد.
+     * - الأضحى: بعد كل الصلوات من فجر عرفة (9) لحد عصر آخر أيام التشريق (13)، وتكبير صلاة العيد يوم 10.
+     */
+    public void updateEidTakbeerAlarm() {
+        if (context == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) return;
+        sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        alarmMgr = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+        if (alarmMgr == null) return;
+
+        Intent intent = new Intent(context, EidTakbeerReceiver.class);
+        PendingIntent cancelPi = PendingIntent.getBroadcast(context, requestCodeEidTakbeer, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        alarmMgr.cancel(cancelPi);
+        if (!sharedPrefs.getBoolean("eid_takbeer_enabled", true)) return;
+
+        try {
+            PrayTime prayers = PrayTime.instancePrayTime(context);
+            long nowMs = System.currentTimeMillis();
+            Calendar best = null;
+            String bestKind = null;
+            String bestPrayer = null;
+            String[] keys = {"fajr", null, "dhuhr", "asr", null, "maghrib", "isha"};
+
+            for (int d = 0; d <= 3; d++) {
+                Calendar day = Calendar.getInstance();
+                day.add(Calendar.DAY_OF_MONTH, d);
+                int[] h = hijriOf(day);
+                Calendar next = (Calendar) day.clone();
+                next.add(Calendar.DAY_OF_MONTH, 1);
+                int[] hn = hijriOf(next);
+                String[] times = prayers.getPrayerTimesForDate(context, day);
+                if (times == null || times.length < 7) continue;
+
+                boolean fitrEve = h[0] == 9 && hn[0] == 10 && hn[1] == 1;   // آخر يوم رمضان
+                boolean fitrDay = h[0] == 10 && h[1] == 1;
+                boolean adhaDay = h[0] == 12 && h[1] >= 9 && h[1] <= 13;
+
+                for (int i = 0; i < keys.length; i++) {
+                    String key = keys[i];
+                    if (key == null) continue;
+                    boolean want;
+                    if (fitrEve) want = key.equals("maghrib") || key.equals("isha");
+                    else if (fitrDay) want = key.equals("fajr");
+                    else if (adhaDay) want = h[1] < 13 || key.equals("fajr") || key.equals("dhuhr") || key.equals("asr");
+                    else want = false;
+                    if (!want) continue;
+                    Calendar t = timeOn(day, times[i], TAKBEER_AFTER_ATHAN_MINUTES);
+                    if (t.getTimeInMillis() > nowMs && (best == null || t.before(best))) {
+                        best = t; bestKind = PrayerReminderSoundService.KIND_TAKBEER_AFTER; bestPrayer = key;
+                    }
+                }
+                // تكبير صلاة العيد: الشروق + 20 دقيقة
+                if (fitrDay || (h[0] == 12 && h[1] == 10)) {
+                    Calendar t = timeOn(day, times[1], EID_PRAYER_AFTER_SUNRISE_MINUTES);
+                    if (t.getTimeInMillis() > nowMs && (best == null || t.before(best))) {
+                        best = t; bestKind = PrayerReminderSoundService.KIND_TAKBEER_PRAYER; bestPrayer = "eid";
+                    }
+                }
+            }
+            if (best == null) {
+                Log.d(TAG, "No Eid takbeer in the next days");
+                return;
+            }
+            intent.putExtra(PrayerReminderSoundService.EXTRA_KIND, bestKind);
+            intent.putExtra(PrayerReminderSoundService.EXTRA_PRAYER, bestPrayer);
+            PendingIntent pi = PendingIntent.getBroadcast(context, requestCodeEidTakbeer, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            setAlarm(best, pi);
+            Log.d(TAG, "Eid takbeer alarm set: " + bestKind + " at " + best.getTime());
+        } catch (Exception e) {
+            Log.e(TAG, "updateEidTakbeerAlarm failed: " + e.getMessage());
+        }
     }
 
     // ===================== ✅ رمضان: مدفع ومسحراتي =====================

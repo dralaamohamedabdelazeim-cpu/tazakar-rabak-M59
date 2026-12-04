@@ -45,6 +45,8 @@ public class PrayerReminderSoundService extends Service {
     public static final String EXTRA_IQAMA_SOUND = "iqama_sound";
     public static final String KIND_PRE_ATHAN = "pre_athan";
     public static final String KIND_IQAMA = "iqama";
+    public static final String KIND_TAKBEER_PRAYER = "takbeer_prayer"; // تكبير صلاة العيد
+    public static final String KIND_TAKBEER_AFTER = "takbeer_after";   // تكبير بعد الصلوات في أيام العيد
     public static final String KIND_ANNOUNCE = "announce";           // "حان الآن موعد صلاة ..." قبل الأذان
     public static final String EXTRA_ATHAN_TYPE = "athan_type";
     public static final String ACTION_STOP = "com.alaaeltaweel.thikrallah.STOP_SOUND";
@@ -140,7 +142,7 @@ public class PrayerReminderSoundService extends Service {
         long now = System.currentTimeMillis();
         if (KIND_IQAMA.equals(kind)) {
             prefs.edit().putLong("last_iqama_play_time", now).apply();
-        } else {
+        } else if (!isTakbeer(kind)) {
             prefs.edit().putLong("last_pre_athan_play_time", now).apply();
         }
 
@@ -303,7 +305,10 @@ public class PrayerReminderSoundService extends Service {
 
     private void playSound(String kind, String prayer, int iqamaSound) {
         releasePlayer();
-        int res = KIND_IQAMA.equals(kind) ? iqamaRes(iqamaSound) : preAthanRes(prayer);   // الجمعة: بيستخدم pre_jumuah لو الملف موجود
+        int res;
+        if (KIND_TAKBEER_PRAYER.equals(kind)) res = R.raw.eid_takbeer_prayer;
+        else if (KIND_TAKBEER_AFTER.equals(kind)) res = R.raw.eid_takbeer_after;
+        else res = KIND_IQAMA.equals(kind) ? iqamaRes(iqamaSound) : preAthanRes(prayer);   // الجمعة: بيستخدم pre_jumuah لو الملف موجود
         requestFocus();
         try {
             MediaPlayer p = new MediaPlayer();
@@ -316,7 +321,7 @@ public class PrayerReminderSoundService extends Service {
             p.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
             // الإقامة بتاخد "مستوى صوت الأذان"، و"اقتربت الصلاة" فاضلة على "مستوى صوت التذكير"
-            float rv = athanVolume() * 0.7f;
+            float rv = isTakbeer(kind) ? athanVolume() : athanVolume() * 0.7f;
             p.setVolume(rv, rv);
             p.setOnCompletionListener(mp -> finishAndStop());
             p.setOnErrorListener((mp, what, extra) -> {
@@ -426,7 +431,10 @@ public class PrayerReminderSoundService extends Service {
         String prayerAr = ("dhuhr".equals(prayerKey) && isFridayToday()) ? "الجمعة" : prayerArabic(prayerKey);
         String title;
         String text;
-        if (KIND_IQAMA.equals(kind)) {
+        if (isTakbeer(kind)) {
+            title = "تكبيرات العيد";
+            text = "الله أكبر الله أكبر الله أكبر، لا إله إلا الله، والله أكبر ولله الحمد";
+        } else if (KIND_IQAMA.equals(kind)) {
             title = "إقامة صلاة " + prayerAr;
             text = "حان وقت إقامة الصلاة";
         } else {
@@ -461,6 +469,10 @@ public class PrayerReminderSoundService extends Service {
                 .addAction(0, "إيقاف الصوت", stopPi)
                 .setFullScreenIntent(wakePi, true)
                 .build();
+    }
+
+    private static boolean isTakbeer(String kind) {
+        return KIND_TAKBEER_PRAYER.equals(kind) || KIND_TAKBEER_AFTER.equals(kind);
     }
 
     private static String prayerArabic(String key) {
