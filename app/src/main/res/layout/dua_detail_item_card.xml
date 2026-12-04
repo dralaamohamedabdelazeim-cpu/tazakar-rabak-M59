@@ -84,6 +84,7 @@
                 android:textSize="24sp" />
 
             <View
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginLeft="1dp"
@@ -92,6 +93,7 @@
 
             <TextView
                 android:id="@+id/txtDuaTranslation"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:paddingBottom="15dp"
