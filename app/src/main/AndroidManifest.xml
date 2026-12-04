@@ -235,6 +235,9 @@
 <receiver
     android:name="com.alaaeltaweel.thikrallah.Notification.RamadanAlarmReceiver"
     android:exported="false" />
+<receiver
+    android:name="com.alaaeltaweel.thikrallah.Notification.EidTakbeerReceiver"
+    android:exported="false" />
         
         <activity
             android:name="com.alaaeltaweel.thikrallah.quran.labs.androidquran.QuranDataActivity"
