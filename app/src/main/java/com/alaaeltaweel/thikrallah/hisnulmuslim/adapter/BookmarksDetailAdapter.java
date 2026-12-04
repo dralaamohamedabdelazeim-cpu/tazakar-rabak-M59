@@ -132,7 +132,6 @@ public class BookmarksDetailAdapter extends BaseAdapter {
                     intent.putExtra(Intent.EXTRA_TEXT,
                             myToolbarTitle + "\n\n" +
                                     mHolder.tvDuaArabic.getText() + "\n\n" +
-                                    mHolder.tvDuaTranslation.getText() + "\n\n" +
                                     mHolder.tvDuaReference.getText() + "\n\n" +
                                     convertView.getResources().getString(R.string.action_share_credit)
                     );
@@ -223,9 +222,9 @@ public class BookmarksDetailAdapter extends BaseAdapter {
             mHolder.tvDuaTranslation.setText(translation);
 
             if (p.getBook_reference() != null)
-                mHolder.tvDuaReference.setText(Html.fromHtml(p.getBook_reference()));
+                com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource.bind(mHolder.tvDuaReference, p.getBook_reference());
             else
-                mHolder.tvDuaReference.setText("null");
+                com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource.bind(mHolder.tvDuaReference, null);
 
             if (p.getFav()) {
                 mHolder.favButton.setText("{faw-star}");

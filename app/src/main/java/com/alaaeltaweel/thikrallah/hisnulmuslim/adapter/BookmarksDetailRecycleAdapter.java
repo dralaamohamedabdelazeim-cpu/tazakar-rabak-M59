@@ -113,9 +113,9 @@ public class BookmarksDetailRecycleAdapter extends RecyclerView.Adapter<Bookmark
         mHolder.tvDuaTranslation.setText(translation);
 
         if (mDuaData.get(position).getBook_reference() != null)
-            mHolder.tvDuaReference.setText(Html.fromHtml(mDuaData.get(position).getBook_reference()));
+            com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource.bind(mHolder.tvDuaReference, mDuaData.get(position).getBook_reference());
         else
-            mHolder.tvDuaReference.setText("null");
+            com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource.bind(mHolder.tvDuaReference, null);
 
         if (mDuaData.get(position).getFav()) {
             mHolder.favButton.setText("{faw-star}");
@@ -133,7 +133,6 @@ public class BookmarksDetailRecycleAdapter extends RecyclerView.Adapter<Bookmark
                 intent.putExtra(Intent.EXTRA_TEXT,
                         myToolbarTitle + "\n\n" +
                                 finalmHolder.tvDuaArabic.getText() + "\n\n" +
-                                finalmHolder.tvDuaTranslation.getText() + "\n\n" +
                                 finalmHolder.tvDuaReference.getText() + "\n\n" +
                                 convertView.getResources().getString(R.string.action_share_credit)
                 );

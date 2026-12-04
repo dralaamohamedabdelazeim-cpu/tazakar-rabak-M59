@@ -137,7 +137,6 @@ public class DuaDetailAdapter extends BaseAdapter {
                     intent.putExtra(Intent.EXTRA_TEXT,
                             myToolbarTitle + "\n\n" +
                                     finalHolder.tvDuaArabic.getText() + "\n\n" +
-                                    finalHolder.tvDuaTranslation.getText() + "\n\n" +
                                     finalHolder.tvDuaReference.getText() + "\n\n" +
                                     convertView.getResources().getString(R.string.action_share_credit)
                     );
@@ -199,9 +198,9 @@ public class DuaDetailAdapter extends BaseAdapter {
             mHolder.tvDuaTranslation.setText(Html.fromHtml(p.getTranslation()));
 
             if (p.getBook_reference() != null)
-                mHolder.tvDuaReference.setText(Html.fromHtml(p.getBook_reference()));
+                com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource.bind(mHolder.tvDuaReference, p.getBook_reference());
             else
-                mHolder.tvDuaReference.setText("null");
+                com.alaaeltaweel.thikrallah.hisnulmuslim.HisnSource.bind(mHolder.tvDuaReference, null);
 
             if (p.getFav()) {
                 mHolder.favButton.setText("{faw-star}");
