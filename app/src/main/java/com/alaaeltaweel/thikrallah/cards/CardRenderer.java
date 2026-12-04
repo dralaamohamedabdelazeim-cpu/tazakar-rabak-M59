@@ -385,7 +385,8 @@ public final class CardRenderer {
         boolean hasDetails = details.length() > 0;
 
         float headSize = w * 0.11f * s.sizeScale;
-        float bodySize = w * 0.05f * s.sizeScale;
+        // من غير عنوان (آية/دعاء/حديث): النص هو الأساس فيكبر شوية، ولو طويل بيصغّر تلقائي
+        float bodySize = w * (hasHead ? 0.05f : 0.072f) * s.sizeScale;
         TextPaint dp2 = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         dp2.setTypeface(tf);
         dp2.setColor(s.textColor);
