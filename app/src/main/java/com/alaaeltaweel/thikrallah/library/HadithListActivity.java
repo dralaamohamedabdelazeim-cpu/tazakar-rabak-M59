@@ -183,10 +183,23 @@ public class HadithListActivity extends AppCompatActivity {
                 .setNegativeButton("مشاركة", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        Intent share = new Intent(Intent.ACTION_SEND);
-                        share.setType("text/plain");
-                        share.putExtra(Intent.EXTRA_TEXT, body + "\n\n(" + title + ")");
-                        startActivity(Intent.createChooser(share, "مشاركة الحديث"));
+                        new AlertDialog.Builder(HadithListActivity.this)
+                                .setTitle("مشاركة الحديث")
+                                .setItems(new String[]{"كنص", "كصورة"}, new DialogInterface.OnClickListener() {
+                                    @Override
+                                    public void onClick(DialogInterface d, int choice) {
+                                        if (choice == 1) {
+                                            com.alaaeltaweel.thikrallah.cards.CardShare.open(
+                                                    HadithListActivity.this, "حديث شريف", body, title);
+                                            return;
+                                        }
+                                        Intent share = new Intent(Intent.ACTION_SEND);
+                                        share.setType("text/plain");
+                                        share.putExtra(Intent.EXTRA_TEXT, body + "\n\n(" + title + ")");
+                                        startActivity(Intent.createChooser(share, "مشاركة الحديث"));
+                                    }
+                                })
+                                .show();
                     }
                 })
                 .show();

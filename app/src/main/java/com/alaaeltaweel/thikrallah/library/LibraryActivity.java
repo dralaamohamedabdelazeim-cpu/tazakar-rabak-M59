@@ -158,12 +158,32 @@ public class LibraryActivity extends AppCompatActivity {
             root.addView(row, lp);
         }
 
+        root.addView(LibUi.sectionTitle(this, "المزيد"));
+        addMoreButton("دعاء حسب حالتك", FeelingsActivity.class, gap);
+        addMoreButton("متابعة الختمة والعبادات", WorshipTrackerActivity.class, gap);
+        addMoreButton("دليل الحج والعمرة", HajjGuideActivity.class, gap);
+
         TextView source = LibUi.text(this,
                 "المصادر: نصوص الأحاديث من موقع سنة (sunnah.com) عن طريق مشروع hadith-json، "
                         + "ونصوص التفاسير من مشروع tafsir_api (المصدر الأصلي: موقع القرآن quran.com).",
                 12, LibUi.GREY);
         source.setPadding(LibUi.dp(this, 4), LibUi.dp(this, 20), LibUi.dp(this, 4), LibUi.dp(this, 8));
         root.addView(source);
+    }
+
+    private void addMoreButton(String title, final Class<?> target, int gap) {
+        Button b = LibUi.button(this, title);
+        b.setTextSize(18);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, LibUi.dp(this, 60));
+        lp.topMargin = gap;
+        root.addView(b, lp);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(LibraryActivity.this, target));
+            }
+        });
     }
 
     private void confirmDownload(final String slug, final String name) {
