@@ -213,6 +213,35 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
     // ✅ لمنع مؤقت تدرّج الصوت أو استرجاع الـ audio focus من إرجاع الصوت لوحده وقت الكتم بالقلب/زرار الصوت
     private boolean isMutedByFlip = false;
+    // مدة ملف الأذان الشغال (بالمللي ثانية)، بتستخدمها شاشة الأذان لتوزيع الكلمات
+    public static volatile int athanDurationMs = 0;
+    private boolean mutedForCall = false;
+    private final Handler callWatchHandler = new Handler(Looper.getMainLooper());
+    private final Runnable callWatchRunnable = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (player != null && getThikrType() != null
+                        && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN) && isPlaying()) {
+                    int d = player.getDuration();
+                    if (d > 0) athanDurationMs = d;
+                    boolean call = com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(
+                            ThikrMediaPlayerService.this, true);
+                    if (call && !mutedForCall && !isMutedByFlip) {
+                        mutedForCall = true;
+                        isMutedByFlip = true;               // نفس آلية الكتم اللي بتمنع رفع الصوت
+                        player.setVolume(0f, 0f);
+                    } else if (!call && mutedForCall) {
+                        mutedForCall = false;
+                        isMutedByFlip = false;
+                        setVolume();                        // الصوت يرجع بعد انتهاء المكالمة
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            callWatchHandler.postDelayed(this, 1000);
+        }
+    };
     // ✅ نسخة static عشان DuaPlayerHelper يقدر يعرف هل الأذان كان مكتوم، ويورّث نفس الحالة للدعاء
     public static volatile boolean lastAthanWasMuted = false;
     // ✅ true طول ما صوت الأذان شغال فعليًا دلوقتي - عشان أي مصدر تاني (زي شاشة الأذان)
@@ -393,6 +422,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     public void onCreate() {
 
         super.onCreate();
+        callWatchHandler.postDelayed(callWatchRunnable, 1000);
 
         Timber.d("ThikrMediaPlayerService onCreate");
 
@@ -1690,6 +1720,8 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     public void onDestroy() {
 
         Timber.d("ondestroy called");
+        callWatchHandler.removeCallbacks(callWatchRunnable);
+        athanDurationMs = 0;
 
         // ✅ تنظيف حساس القلب لو الخدمة اتقفلت خالص
         if (flipSensorManager != null) {
