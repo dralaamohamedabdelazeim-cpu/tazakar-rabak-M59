@@ -291,6 +291,15 @@ public class MyAlarmsManager {
     /** صلاة العيد = الشروق + المدة دي */
     private static final int EID_PRAYER_AFTER_SUNRISE_MINUTES = 20;
 
+    private int readMinutes(String key, int fallback) {
+        try {
+            int v = Integer.parseInt(sharedPrefs.getString(key, String.valueOf(fallback)));
+            return v < 0 || v > 180 ? fallback : v;
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
     /** تاريخ هجري (أم القرى + تعديل المستخدم) ليوم ميلادي: {شهر 1-12، يوم} */
     private int[] hijriOf(Calendar day) {
         android.icu.util.IslamicCalendar ic = new android.icu.util.IslamicCalendar();
@@ -334,6 +343,12 @@ public class MyAlarmsManager {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         alarmMgr.cancel(cancelPi);
         if (!sharedPrefs.getBoolean("eid_takbeer_enabled", true)) return;
+        final boolean fitrOn = sharedPrefs.getBoolean("eid_takbeer_fitr", true);
+        final boolean adhaOn = sharedPrefs.getBoolean("eid_takbeer_adha", true);
+        final boolean afterOn = sharedPrefs.getBoolean("eid_takbeer_after_enabled", true);
+        final boolean prayerOn = sharedPrefs.getBoolean("eid_takbeer_prayer_enabled", true);
+        final int afterMinutes = readMinutes("eid_takbeer_after_minutes", TAKBEER_AFTER_ATHAN_MINUTES);
+        final int prayerMinutes = readMinutes("eid_takbeer_prayer_minutes", EID_PRAYER_AFTER_SUNRISE_MINUTES);
 
         try {
             PrayTime prayers = PrayTime.instancePrayTime(context);
@@ -353,9 +368,9 @@ public class MyAlarmsManager {
                 String[] times = prayers.getPrayerTimesForDate(context, day);
                 if (times == null || times.length < 7) continue;
 
-                boolean fitrEve = h[0] == 9 && hn[0] == 10 && hn[1] == 1;   // آخر يوم رمضان
-                boolean fitrDay = h[0] == 10 && h[1] == 1;
-                boolean adhaDay = h[0] == 12 && h[1] >= 9 && h[1] <= 13;
+                boolean fitrEve = fitrOn && h[0] == 9 && hn[0] == 10 && hn[1] == 1;   // آخر يوم رمضان
+                boolean fitrDay = fitrOn && h[0] == 10 && h[1] == 1;
+                boolean adhaDay = adhaOn && h[0] == 12 && h[1] >= 9 && h[1] <= 13;
 
                 for (int i = 0; i < keys.length; i++) {
                     String key = keys[i];
@@ -365,15 +380,15 @@ public class MyAlarmsManager {
                     else if (fitrDay) want = key.equals("fajr");
                     else if (adhaDay) want = h[1] < 13 || key.equals("fajr") || key.equals("dhuhr") || key.equals("asr");
                     else want = false;
-                    if (!want) continue;
-                    Calendar t = timeOn(day, times[i], TAKBEER_AFTER_ATHAN_MINUTES);
+                    if (!want || !afterOn) continue;
+                    Calendar t = timeOn(day, times[i], afterMinutes);
                     if (t.getTimeInMillis() > nowMs && (best == null || t.before(best))) {
                         best = t; bestKind = PrayerReminderSoundService.KIND_TAKBEER_AFTER; bestPrayer = key;
                     }
                 }
                 // تكبير صلاة العيد: الشروق + 20 دقيقة
-                if (fitrDay || (h[0] == 12 && h[1] == 10)) {
-                    Calendar t = timeOn(day, times[1], EID_PRAYER_AFTER_SUNRISE_MINUTES);
+                if (prayerOn && (fitrDay || (adhaOn && h[0] == 12 && h[1] == 10))) {
+                    Calendar t = timeOn(day, times[1], prayerMinutes);
                     if (t.getTimeInMillis() > nowMs && (best == null || t.before(best))) {
                         best = t; bestKind = PrayerReminderSoundService.KIND_TAKBEER_PRAYER; bestPrayer = "eid";
                     }
