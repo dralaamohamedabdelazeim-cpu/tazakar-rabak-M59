@@ -33,6 +33,30 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		addPreferencesFromResource(R.xml.preferences_athan);
 		initSummary(getPreferenceScreen());
 		setupAnnounceAll();
+		setupEidTest();
+	}
+
+	/** أزرار تجربة التكبير: بتشغل التكبير فوراً */
+	private void setupEidTest() {
+		bindEidTest("eid_test_prayer", com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.KIND_TAKBEER_PRAYER);
+		bindEidTest("eid_test_after", com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.KIND_TAKBEER_AFTER);
+	}
+
+	private void bindEidTest(String prefKey, final String kind) {
+		Preference test = findPreference(prefKey);
+		if (test == null) return;
+		test.setOnPreferenceClickListener(preference -> {
+			Context context = requireContext().getApplicationContext();
+			Intent intent = new Intent(context, com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.class)
+					.putExtra(com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.EXTRA_KIND, kind)
+					.putExtra(com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.EXTRA_PRAYER, "eid");
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				context.startForegroundService(intent);
+			} else {
+				context.startService(intent);
+			}
+			return true;
+		});
 	}
 
 	private static final String[] ANNOUNCE_KEYS = {
