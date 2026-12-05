@@ -26,6 +26,11 @@
     <PreferenceCategory
         android:title="@string/athan_type"
         android:layout="@layout/preference_catagory">
+        <Preference
+            android:persistent="false"
+            android:key="eid_header"
+            android:title="تكبيرات العيد  ⌄"
+            android:summary="دوس عشان تفتح أو تقفل خيارات التكبير" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="eid_takbeer_enabled"
