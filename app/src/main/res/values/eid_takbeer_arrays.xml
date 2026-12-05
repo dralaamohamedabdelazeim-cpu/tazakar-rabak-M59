@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="eid_after_minutes_entries">
+        <item>15 دقيقة</item>
+        <item>20 دقيقة</item>
+        <item>25 دقيقة</item>
+        <item>30 دقيقة</item>
+        <item>35 دقيقة</item>
+        <item>40 دقيقة</item>
+        <item>45 دقيقة</item>
+    </string-array>
+    <string-array name="eid_after_minutes_values">
+        <item>15</item>
+        <item>20</item>
+        <item>25</item>
+        <item>30</item>
+        <item>35</item>
+        <item>40</item>
+        <item>45</item>
+    </string-array>
+    <string-array name="eid_prayer_minutes_entries">
+        <item>10 دقايق</item>
+        <item>15 دقيقة</item>
+        <item>20 دقيقة</item>
+        <item>25 دقيقة</item>
+        <item>30 دقيقة</item>
+        <item>40 دقيقة</item>
+        <item>45 دقيقة</item>
+        <item>60 دقيقة</item>
+    </string-array>
+    <string-array name="eid_prayer_minutes_values">
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>25</item>
+        <item>30</item>
+        <item>40</item>
+        <item>45</item>
+        <item>60</item>
+    </string-array>
+</resources>
