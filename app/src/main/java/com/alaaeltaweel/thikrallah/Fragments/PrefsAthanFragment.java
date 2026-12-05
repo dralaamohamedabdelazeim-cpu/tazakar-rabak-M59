@@ -33,55 +33,15 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		addPreferencesFromResource(R.xml.preferences_athan);
 		initSummary(getPreferenceScreen());
 		setupAnnounceAll();
-		setupEidTest();
-		setupEidCurtain();
+		setupEidScreen();
 	}
 
-	private static final String[] EID_KEYS = {
-			"eid_takbeer_enabled", "eid_takbeer_fitr", "eid_takbeer_adha", "eid_takbeer_after_enabled",
-			"eid_takbeer_after_minutes", "eid_takbeer_prayer_enabled", "eid_takbeer_prayer_minutes",
-			"eid_test_prayer", "eid_test_after"};
-
-	/** ستارة تكبيرات العيد: عنوان واحد بيفتح ويقفل كل الخيارات (مقفولة في الأول) */
-	private void setupEidCurtain() {
-		final Preference header = findPreference("eid_header");
+	/** بند تكبيرات العيد بيفتح شاشته المستقلة */
+	private void setupEidScreen() {
+		Preference header = findPreference("eid_header");
 		if (header == null) return;
-		final java.util.List<Preference> rows = new java.util.ArrayList<>();
-		for (String key : EID_KEYS) {
-			Preference row = findPreference(key);
-			if (row != null) {
-				row.setVisible(false);
-				rows.add(row);
-			}
-		}
-		final boolean[] open = {false};
 		header.setOnPreferenceClickListener(preference -> {
-			open[0] = !open[0];
-			for (Preference row : rows) row.setVisible(open[0]);
-			header.setTitle(open[0] ? "تكبيرات العيد  ⌃" : "تكبيرات العيد  ⌄");
-			return true;
-		});
-	}
-
-	/** أزرار تجربة التكبير: بتشغل التكبير فوراً */
-	private void setupEidTest() {
-		bindEidTest("eid_test_prayer", com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.KIND_TAKBEER_PRAYER);
-		bindEidTest("eid_test_after", com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.KIND_TAKBEER_AFTER);
-	}
-
-	private void bindEidTest(String prefKey, final String kind) {
-		Preference test = findPreference(prefKey);
-		if (test == null) return;
-		test.setOnPreferenceClickListener(preference -> {
-			Context context = requireContext().getApplicationContext();
-			Intent intent = new Intent(context, com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.class)
-					.putExtra(com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.EXTRA_KIND, kind)
-					.putExtra(com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.EXTRA_PRAYER, "eid");
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-				context.startForegroundService(intent);
-			} else {
-				context.startService(intent);
-			}
+			startActivity(new Intent(requireContext(), com.alaaeltaweel.thikrallah.ramadan.EidActivity.class));
 			return true;
 		});
 	}
