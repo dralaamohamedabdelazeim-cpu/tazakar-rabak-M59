@@ -30,7 +30,57 @@
             android:defaultValue="true"
             android:key="eid_takbeer_enabled"
             android:title="تكبيرات العيد"
-            android:summary="تكبير بعد الصلوات في أيام العيد وعند صلاة العيد (الفطر: من مغرب آخر يوم رمضان، الأضحى: من فجر عرفة لعصر 13 ذو الحجة)" />
+            android:summary="تشغيل أو إيقاف كل تكبيرات العيد" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:dependency="eid_takbeer_enabled"
+            android:key="eid_takbeer_fitr"
+            android:title="تكبيرات عيد الفطر"
+            android:summary="من مغرب آخر يوم رمضان لحد صلاة العيد" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:dependency="eid_takbeer_enabled"
+            android:key="eid_takbeer_adha"
+            android:title="تكبيرات عيد الأضحى"
+            android:summary="من فجر يوم عرفة لحد عصر 13 ذو الحجة" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:dependency="eid_takbeer_enabled"
+            android:key="eid_takbeer_after_enabled"
+            android:title="التكبير بعد الصلوات"
+            android:summary="يشتغل بعد كل صلاة في أيام العيد" />
+        <androidx.preference.ListPreference
+            android:defaultValue="25"
+            android:dependency="eid_takbeer_after_enabled"
+            android:entries="@array/eid_after_minutes_entries"
+            android:entryValues="@array/eid_after_minutes_values"
+            android:key="eid_takbeer_after_minutes"
+            android:title="وقت التكبير بعد الأذان"
+            android:summary="%s" />
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:dependency="eid_takbeer_enabled"
+            android:key="eid_takbeer_prayer_enabled"
+            android:title="تكبير صلاة العيد"
+            android:summary="يشتغل صباح يوم العيد" />
+        <androidx.preference.ListPreference
+            android:defaultValue="20"
+            android:dependency="eid_takbeer_prayer_enabled"
+            android:entries="@array/eid_prayer_minutes_entries"
+            android:entryValues="@array/eid_prayer_minutes_values"
+            android:key="eid_takbeer_prayer_minutes"
+            android:title="وقت تكبير صلاة العيد بعد الشروق"
+            android:summary="%s" />
+        <Preference
+            android:persistent="false"
+            android:key="eid_test_prayer"
+            android:title="تجربة تكبير صلاة العيد"
+            android:summary="يشغل التكبير دلوقتي" />
+        <Preference
+            android:persistent="false"
+            android:key="eid_test_after"
+            android:title="تجربة التكبير بعد الصلاة"
+            android:summary="يشغل التكبير دلوقتي" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="show_athan_screen"
