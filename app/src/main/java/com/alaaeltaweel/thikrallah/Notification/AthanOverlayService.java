@@ -51,14 +51,7 @@ public class AthanOverlayService extends Service {
     private static final long PHOTO_CHANGE_INTERVAL = 8000; // نفس فترة السلايدشو في الشاشة العادية تقريبًا
     private static final long CLOCK_TICK_INTERVAL = 1000;
 
-    private final int[] photos = {
-            R.drawable.father_bg,
-            R.drawable.father_bg2,
-            R.drawable.father_bg3,
-            R.drawable.father_bg4,
-            R.drawable.father_bg6,
-            R.drawable.father_bg7
-    };
+    private int[] photos = {R.drawable.father_bg}; // بتتحدد وقت عرض النافذة حسب اختيار المستخدم
     private int currentPhotoIndex = 0;
 
     private WindowManager windowManager;
@@ -233,6 +226,7 @@ public class AthanOverlayService extends Service {
         overlayView = new FrameLayout(this);
 
         // ✅ الخلفية - صورة عشوائية زي الشاشة الأصلية بالظبط
+        photos = AthanBackgrounds.photos(this);
         currentPhotoIndex = (int) (Math.random() * photos.length);
         backgroundImage = new ImageView(this);
         backgroundImage.setScaleType(ImageView.ScaleType.CENTER_CROP);

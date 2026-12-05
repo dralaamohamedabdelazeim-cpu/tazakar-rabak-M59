@@ -88,14 +88,8 @@ public class AthanScreenActivity extends AppCompatActivity {
     };
 
     // قائمة صور والدك رحمه الله
-    private int[] photos = {
-        R.drawable.father_bg,
-        R.drawable.father_bg2,
-        R.drawable.father_bg3,
-        R.drawable.father_bg4,
-        R.drawable.father_bg6,
-        R.drawable.father_bg7
-    };
+    private int[] photos = {R.drawable.father_bg}; // بتتحدد في onCreate حسب اختيار المستخدم
+    private float photoAlpha = 0.18f;
 
     
 
@@ -184,6 +178,10 @@ public class AthanScreenActivity extends AppCompatActivity {
 
         fatherBgView = findViewById(R.id.father_bg);
         fatherBgNextView = findViewById(R.id.father_bg_next);
+        photos = AthanBackgrounds.photos(this);
+        photoAlpha = AthanBackgrounds.alpha(this);
+        fatherBgView.setImageResource(photos[0]);
+        fatherBgView.setAlpha(photoAlpha);
         startSlowZoom(fatherBgView);
         athanLinesText = findViewById(R.id.allahu_akbar_text);
         TextView prayerNameText = findViewById(R.id.prayer_name_text);
@@ -274,7 +272,7 @@ public class AthanScreenActivity extends AppCompatActivity {
         incoming.setImageResource(newPhotoRes);
         startSlowZoom(incoming);
 
-        incoming.animate().alpha(PHOTO_ALPHA).setDuration(CROSSFADE_MS).start();
+        incoming.animate().alpha(photoAlpha).setDuration(CROSSFADE_MS).start();
         outgoing.animate().alpha(0f).setDuration(CROSSFADE_MS).start();
 
         // نبدّل الأدوار للمرة الجاية
