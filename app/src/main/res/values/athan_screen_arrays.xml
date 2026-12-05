@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="athan_screen_style_entries">
+        <item>الافتراضي</item>
+        <item>مناظر ومساجد</item>
+    </string-array>
+    <string-array name="athan_screen_style_values">
+        <item>father</item>
+        <item>nature</item>
+    </string-array>
+</resources>
