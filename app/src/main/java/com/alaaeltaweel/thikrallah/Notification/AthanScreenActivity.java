@@ -109,14 +109,32 @@ public class AthanScreenActivity extends AppCompatActivity {
         }
     };
 
+    /**
+     * صور والدي: كل 30 ثانية زي ما هي. صور المناظر: الفاصل = مدة الأذان ÷ عدد الصور،
+     * عشان كل الصور تظهر خلال الأذان (لا أقل من 5 ثواني ولا أكتر من 30).
+     */
+    private long photoInterval() {
+        if (!AthanBackgrounds.isNature(this) || photos.length == 0) return SLIDESHOW_INTERVAL;
+        int d = com.alaaeltaweel.thikrallah.ThikrMediaPlayerService.athanDurationMs;
+        long total = d > 0 ? d : 180000;
+        return Math.max(5000, Math.min(30000, total / photos.length));
+    }
+
     private Runnable slideshowRunnable = new Runnable() {
         @Override
         public void run() {
             currentPhotoIndex = (currentPhotoIndex + 1) % photos.length;
             changePhotoWithAnimation(photos[currentPhotoIndex]);
-            slideshowHandler.postDelayed(this, SLIDESHOW_INTERVAL);
+            slideshowHandler.postDelayed(this, photoInterval());
         }
     };
+
+    /** الفاصل بين كلمات الأذان = مدة الملف الشغال ÷ عدد الأسطر (18 ثانية لو المدة مش معروفة) */
+    private long athanLineInterval() {
+        int d = com.alaaeltaweel.thikrallah.ThikrMediaPlayerService.athanDurationMs;
+        if (d <= 0 || athanLines.length == 0) return 18000;
+        return Math.max(2500, Math.min(30000, (d - 2000) / athanLines.length));
+    }
 
     private Runnable athanTextRunnable = new Runnable() {
         @Override
@@ -124,7 +142,7 @@ public class AthanScreenActivity extends AppCompatActivity {
             if (currentAthanLine < athanLines.length) {
                 showAthanLineWithAnimation(athanLines[currentAthanLine]);
                 currentAthanLine++;
-                athanTextHandler.postDelayed(this, 18000); // كل 07 ثانية
+                athanTextHandler.postDelayed(this, athanLineInterval());
             }
         }
     };
@@ -195,7 +213,7 @@ public class AthanScreenActivity extends AppCompatActivity {
         stopButton.setOnClickListener(v -> stopAthanAndClose());
 
         // ابدأ الـ slideshow بعد 30 ثانية
-        slideshowHandler.postDelayed(slideshowRunnable, SLIDESHOW_INTERVAL);
+        slideshowHandler.postDelayed(slideshowRunnable, photoInterval());
 
         // ابدأ animation كلمات الأذان بعد ثانيتين
         athanTextHandler.postDelayed(athanTextRunnable, 2000);
@@ -287,7 +305,7 @@ public class AthanScreenActivity extends AppCompatActivity {
         ObjectAnimator zoom = ObjectAnimator.ofPropertyValuesHolder(view,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.12f),
                 PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.12f));
-        zoom.setDuration(SLIDESHOW_INTERVAL + CROSSFADE_MS);
+        zoom.setDuration(photoInterval() + CROSSFADE_MS);
         zoom.setInterpolator(new LinearInterpolator());
         view.setTag(zoom);
         zoom.start();

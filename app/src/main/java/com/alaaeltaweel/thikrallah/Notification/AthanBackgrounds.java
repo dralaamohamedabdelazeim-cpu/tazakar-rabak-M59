@@ -27,7 +27,7 @@ public final class AthanBackgrounds {
 
     private AthanBackgrounds() {}
 
-    private static boolean isNature(Context context) {
+    public static boolean isNature(Context context) {
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(context);
         return STYLE_NATURE.equals(p.getString(PREF_KEY, STYLE_FATHER));
     }
