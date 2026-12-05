@@ -31,6 +31,13 @@
             android:key="eid_header"
             android:title="تكبيرات العيد"
             android:summary="فتح شاشة تكبيرات العيد وضبطها" />
+        <androidx.preference.ListPreference
+            android:defaultValue="father"
+            android:entries="@array/athan_screen_style_entries"
+            android:entryValues="@array/athan_screen_style_values"
+            android:key="athan_screen_style"
+            android:title="شكل شاشة الأذان"
+            android:summary="%s" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="show_athan_screen"
