@@ -31,7 +31,9 @@ public class RamadanSoundService extends Service {
      * فبنزودها بالـ LoudnessEnhancer. الوحدة millibel (100 = 1 ديسيبل).
      * ممكن تزودها (مثلًا 1000) لو لسه محتاج أعلى، أو تقللها لو سمعت تشويش.
      */
-    private static final int MESAHARATY_BOOST_MB = 800;
+    // تضخيم إضافي فوق الملفات (اللي اتعلّت أصلاً)، من غير ما يتأثر بصوت الأذان أو الأذكار
+    private static final int CANNON_BOOST_MB = 800;
+    private static final int MESAHARATY_BOOST_MB = 1000;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -63,7 +65,7 @@ public class RamadanSoundService extends Service {
 
         if (soundFile != null) {
             playSound(soundFile, ACTION_CANNON.equals(action) ? "cannon.mp3" : "mesaharaty.mp3",
-                    ACTION_MESAHARATY.equals(action) ? MESAHARATY_BOOST_MB : 0);
+                    ACTION_MESAHARATY.equals(action) ? MESAHARATY_BOOST_MB : CANNON_BOOST_MB);
         } else {
             stopSelf();
         }
@@ -87,6 +89,11 @@ public class RamadanSoundService extends Service {
             releasePlayer();
 
             mediaPlayer = new MediaPlayer();
+            // قناة المنبهات: مستقلة عن صوت الميديا والأذان والأذكار
+            mediaPlayer.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
             AssetFileDescriptor afd;
             try {
                 afd = getAssets().openFd(fileName);
