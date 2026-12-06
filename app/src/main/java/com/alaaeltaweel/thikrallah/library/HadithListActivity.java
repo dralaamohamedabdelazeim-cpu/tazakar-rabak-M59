@@ -6,12 +6,15 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
@@ -20,6 +23,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.preference.PreferenceManager;
 
 import java.util.ArrayList;
 
@@ -27,6 +31,9 @@ import java.util.ArrayList;
 public class HadithListActivity extends AppCompatActivity {
 
     private String bookId;
+    // حجم نص الحديث (بيتغير من A+ / A- فوق ويتحفظ)
+    private float textSp = 20f;
+    private SharedPreferences prefs;
     private HadithData data;
     private ArrayList<Integer> indices = new ArrayList<>();
     private TextView statusText;
@@ -38,6 +45,8 @@ public class HadithListActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LibUi.init(this);
+        prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        textSp = prefs.getFloat("hadith_text_sp", 20f);
         bookId = getIntent().getStringExtra("book");
         if (bookId == null) {
             bookId = HadithData.BOOK_IDS[0];
@@ -138,7 +147,7 @@ public class HadithListActivity extends AppCompatActivity {
             public View getView(int position, View convertView, ViewGroup parent) {
                 TextView tv = (TextView) super.getView(position, convertView, parent);
                 tv.setTextColor(LibUi.TEXT);
-                tv.setTextSize(16);
+                tv.setTextSize(textSp * 0.8f);
                 tv.setTextDirection(View.TEXT_DIRECTION_RTL);
                 int pad = LibUi.dp(getContext(), 12);
                 tv.setPadding(pad, pad, pad, pad);
@@ -158,7 +167,7 @@ public class HadithListActivity extends AppCompatActivity {
         final String body = data.texts[idx];
 
         ScrollView sv = new ScrollView(this);
-        TextView tv = LibUi.text(this, body, 20, LibUi.TEXT);
+        TextView tv = LibUi.text(this, body, textSp, LibUi.TEXT);
         tv.setLineSpacing(0f, 1.4f);
         tv.setTextIsSelectable(true);
         int pad = LibUi.dp(this, 16);
@@ -206,9 +215,27 @@ public class HadithListActivity extends AppCompatActivity {
     }
 
     @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(0, 1, 0, "A+").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        menu.add(0, 2, 1, "A-").setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        return true;
+    }
+
+    @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
+        int id = item.getItemId();
+        if (id == android.R.id.home) {
             finish();
+            return true;
+        }
+        if (id == 1 || id == 2) {
+            textSp += (id == 1) ? 2f : -2f;
+            if (textSp < 14f) textSp = 14f;
+            if (textSp > 40f) textSp = 40f;
+            prefs.edit().putFloat("hadith_text_sp", textSp).apply();
+            if (listView != null && listView.getAdapter() instanceof BaseAdapter) {
+                ((BaseAdapter) listView.getAdapter()).notifyDataSetChanged();
+            }
             return true;
         }
         return super.onOptionsItemSelected(item);
