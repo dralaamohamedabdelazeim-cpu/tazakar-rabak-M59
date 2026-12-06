@@ -139,13 +139,17 @@ public class AthanScreenActivity extends AppCompatActivity {
         return Math.max(2500, Math.min(30000, (d - 2000) / athanLines.length));
     }
 
+    private long firstLineDelay = -1; // لو الشاشة اتفتحت تاني في نص الأذان: الباقي لحد السطر الجاي
+
     private Runnable athanTextRunnable = new Runnable() {
         @Override
         public void run() {
             if (currentAthanLine < athanLines.length) {
                 showAthanLineWithAnimation(athanLines[currentAthanLine]);
                 currentAthanLine++;
-                athanTextHandler.postDelayed(this, athanLineInterval());
+                long delay = firstLineDelay >= 0 ? firstLineDelay : athanLineInterval();
+                firstLineDelay = -1;
+                athanTextHandler.postDelayed(this, delay);
             }
         }
     };
@@ -216,10 +220,29 @@ public class AthanScreenActivity extends AppCompatActivity {
         stopButton.setOnClickListener(v -> stopAthanAndClose());
 
         // ابدأ الـ slideshow بعد 30 ثانية
-        slideshowHandler.postDelayed(slideshowRunnable, photoInterval());
+        // لو رجعت للشاشة من الإشعار والأذان شغال: الصور والكلمات تكمّل من مكان الصوت، مش من الأول
+        int pos = com.alaaeltaweel.thikrallah.ThikrMediaPlayerService.athanPositionMs;
+        int total = com.alaaeltaweel.thikrallah.ThikrMediaPlayerService.athanDurationMs;
+        boolean resumingMidAthan = pos > 3000 && total >= SHORT_SOUND_MS;
+        long photoFirst = photoInterval();
+        if (resumingMidAthan) {
+            long iv = photoInterval();
+            currentPhotoIndex = (int) ((pos / iv) % photos.length);
+            fatherBgView.setImageResource(photos[currentPhotoIndex]);
+            photoFirst = Math.max(500, iv - (pos % iv));
+        }
+        slideshowHandler.postDelayed(slideshowRunnable, photoFirst);
 
         // ابدأ animation كلمات الأذان بعد ثانيتين
-        athanTextHandler.postDelayed(athanTextRunnable, 2000);
+        long linesStart = 2000;
+        if (resumingMidAthan) {
+            long iv = athanLineInterval();
+            long into = Math.max(0, pos - 2000);
+            currentAthanLine = (int) Math.min(athanLines.length - 1, into / iv);
+            firstLineDelay = Math.max(500, iv - (into % iv));
+            linesStart = 300;
+        }
+        athanTextHandler.postDelayed(athanTextRunnable, linesStart);
 
         boolean isResume = getIntent().getBooleanExtra("isResume", false);
 
