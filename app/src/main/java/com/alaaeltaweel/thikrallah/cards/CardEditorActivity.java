@@ -186,11 +186,12 @@ public class CardEditorActivity extends AppCompatActivity {
             }
         });
 
-        seek.setProgress(Math.max(0, Math.min(60, Math.round((state.sizeScale - 0.7f) * 100f))));
+        seek.setMax(100);
+        seek.setProgress(Math.max(0, Math.min(100, Math.round((state.sizeScale - 0.5f) * 100f))));
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                state.sizeScale = 0.7f + progress / 100f;
+                state.sizeScale = 0.5f + progress / 100f;
                 scheduleRender();
             }
 

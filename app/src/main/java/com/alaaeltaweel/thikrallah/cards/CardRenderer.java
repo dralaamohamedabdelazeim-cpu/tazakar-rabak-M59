@@ -379,6 +379,9 @@ public final class CardRenderer {
         float avail = textBottom - textTop;
         int textWidth = Math.round(w * (hasArch ? 0.66f : 0.78f));
         float gap = w * 0.05f;
+        // لما المستخدم يكبّر الخط نسمح للنص ياخد مساحة أكبر (لحد أعلى الكارت) بدل ما يتصغّر تلقائي
+        float topBound = h * 0.08f;
+        float limit = s.sizeScale > 1f ? Math.max(avail, textBottom - topBound) : avail;
 
         boolean hasHead = headline.length() > 0;
         boolean hasBody = body.length() > 0;
@@ -406,12 +409,14 @@ public final class CardRenderer {
                     + (bl != null ? bl.getHeight() : 0)
                     + ((bl != null && dl != null) ? gap * 0.6f : 0)
                     + (dl != null ? dl.getHeight() : 0);
-            if (total <= avail || headSize < w * 0.035f) break;
+            if (total <= limit || headSize < w * 0.035f) break;
             headSize *= 0.92f;
             bodySize *= 0.92f;
         }
 
-        float y = textTop + Math.max(0f, (avail - total) / 2f);
+        float y = (total > avail)
+                ? topBound + Math.max(0f, (textBottom - topBound - total) / 2f)
+                : textTop + Math.max(0f, (avail - total) / 2f);
         float x = (w - textWidth) / 2f;
 
         if (hl != null) {
