@@ -21,6 +21,7 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
 
       - name: Make gradlew executable
         run: chmod +x gradlew
@@ -87,7 +88,14 @@ jobs:
           PY
 
       - name: Build Release APK
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          # لو سيرفرات المكتبات رفضت التحميل مؤقتاً (429)، نجرب تاني بعد استراحة
+          for attempt in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Build attempt $attempt failed, waiting before retry..."
+            sleep 90
+          done
+          exit 1
         env:
           KEYSTORE_PATH: keystore.jks
           KEY_ALIAS: alaa-key-alais
