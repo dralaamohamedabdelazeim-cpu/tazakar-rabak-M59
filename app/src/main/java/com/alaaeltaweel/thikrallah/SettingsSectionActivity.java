@@ -21,7 +21,11 @@ public class SettingsSectionActivity extends AppCompatActivity {
             getSupportActionBar().setTitle(title == null ? "" : title);
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
+        int bg = androidx.core.content.ContextCompat.getColor(this, R.color.sec_bg);
+        com.alaaeltaweel.thikrallah.Utilities.ScreenTheme.apply(this,
+                androidx.core.content.ContextCompat.getColor(this, R.color.sec_toolbar), bg);
         FrameLayout container = new FrameLayout(this);
+        container.setBackgroundColor(bg);
         container.setId(View.generateViewId());
         setContentView(container);
         if (savedInstanceState == null) {
