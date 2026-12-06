@@ -29,6 +29,7 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		sectionTitle = getArguments() == null ? null : getArguments().getString("section_title");
 		// Load the preferences from an XML resource
 		addPreferencesFromResource(R.xml.preferences);
 		initSummary(getPreferenceScreen());
@@ -59,6 +60,9 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 
 	// ستارة "تخصيص": مقفولة في الأول عشان الصفحة مش تتزحم
 	private boolean dailyExpanded = false;
+
+	/** لو متحدد: الفراجمنت ده بيعرض قسم واحد بس (شاشة مستقلة)، وإلا بيعرض قايمة الأقسام */
+	private String sectionTitle;
 
 	/** بتظهر/تخفي تفاصيل الفوائد اليومية حسب الستارة، وحسب الأوقات الثابتة وعدد الإشعارات */
 	private void updateDailyContentVisibility() {
@@ -165,17 +169,24 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 				header.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
 					@Override
 					public boolean onPreferenceClick(Preference preference) {
-						if (accOpen.contains(cat)) {
-							accOpen.remove(cat);
-						} else {
-							accOpen.add(cat);
-						}
-						applyAccordion();
+						// الضغط على القسم بيفتح شاشة مستقلة بدل ما ينزل تحته
+						if (sectionTitle != null || getActivity() == null) return true;
+						Intent section = new Intent(getActivity(), com.alaaeltaweel.thikrallah.SettingsSectionActivity.class);
+						section.putExtra(com.alaaeltaweel.thikrallah.SettingsSectionActivity.EXTRA_SECTION_TITLE, accTitles.get(cat));
+						startActivity(section);
 						return true;
 					}
 				});
 				cat.addPreference(header);
 				accHeaders.put(cat, header);
+				if (sectionTitle != null) {
+					if (t.toString().equals(sectionTitle)) {
+						accOpen.add(cat);          // القسم المطلوب مفتوح بالكامل
+						header.setVisible(false);  // وبدون عنوان القسم لأنه عنوان الشاشة
+					} else {
+						cat.setVisible(false);     // باقي الأقسام مخفية
+					}
+				}
 			}
 			applyAccordion();
 		} catch (Exception e) {
@@ -208,7 +219,7 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 				PreferenceCategory cat = e.getKey();
 				Preference header = e.getValue();
 				boolean open = accOpen.contains(cat);
-				header.setTitle(accTitles.get(cat) + (open ? "  ▴" : "  ▾"));
+				header.setTitle(accTitles.get(cat) + (sectionTitle == null ? "  ‹" : ""));
 				header.setSummary(buildAccordionSummary(cat, header));
 			}
 		} catch (Exception e) {
@@ -328,6 +339,7 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
     public void onResume() {
         super.onResume();
         getPreferenceManager().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
+        refreshAccordionHeaders(); // تحديث ملخص كل قسم بعد الرجوع من شاشته
         logScreen();
     }
 
