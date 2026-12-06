@@ -54,6 +54,7 @@ public class AthanScreenActivity extends AppCompatActivity {
     private static final int SLIDESHOW_INTERVAL  = 30 * 1000; // 30 ثانية
     private static final int CROSSFADE_MS = 1800;
     private static final float PHOTO_ALPHA = 0.18f;
+    private static final int SHORT_SOUND_MS = 60000;
     private static final String TAG = "AthanScreenActivity";
     // ✅ معرّف جديد (v2) عشان إعداد "بدون صوت" يتطبق حتى على اللي مثبتين التطبيق بالفعل
     private static final String NOTIF_CHANNEL_ID = "athan_screen_channel_v2";
@@ -116,7 +117,8 @@ public class AthanScreenActivity extends AppCompatActivity {
     private long photoInterval() {
         if (!AthanBackgrounds.isNature(this) || photos.length == 0) return SLIDESHOW_INTERVAL;
         int d = com.alaaeltaweel.thikrallah.ThikrMediaPlayerService.athanDurationMs;
-        long total = d > 0 ? d : 180000;
+        // الحساب على الأذان الكامل بس، والصوت القصير أو المجهول بيتحسب على 3.5 دقيقة
+        long total = d >= SHORT_SOUND_MS ? d : 210000;
         return Math.max(5000, Math.min(30000, total / photos.length));
     }
 
@@ -132,7 +134,8 @@ public class AthanScreenActivity extends AppCompatActivity {
     /** الفاصل بين كلمات الأذان = مدة الملف الشغال ÷ عدد الأسطر (18 ثانية لو المدة مش معروفة) */
     private long athanLineInterval() {
         int d = com.alaaeltaweel.thikrallah.ThikrMediaPlayerService.athanDurationMs;
-        if (d <= 0 || athanLines.length == 0) return 18000;
+        // الأصوات القصيرة (تكبيرات/رنة، أقل من دقيقة) بتتعامل بالتوقيت العادي من غير حساب
+        if (d < SHORT_SOUND_MS || athanLines.length == 0) return 18000;
         return Math.max(2500, Math.min(30000, (d - 2000) / athanLines.length));
     }
 
