@@ -381,6 +381,10 @@
         </service>
   <activity android:name=".PrayerTrackerActivity"
     android:exported="false" />
+  <activity android:name="com.alaaeltaweel.thikrallah.SettingsSectionActivity"
+    android:configChanges="orientation|screenSize|keyboardHidden"
+    android:exported="false"
+    android:theme="@style/AppTheme" />
   <activity android:name="com.alaaeltaweel.thikrallah.ramadan.EidActivity"
     android:configChanges="orientation|screenSize|keyboardHidden"
     android:exported="false"
