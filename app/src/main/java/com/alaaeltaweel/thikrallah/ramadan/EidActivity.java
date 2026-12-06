@@ -48,15 +48,17 @@ public class EidActivity extends AppCompatActivity {
         TEXT = ContextCompat.getColor(this, R.color.text_primary);
         TEXT2 = ContextCompat.getColor(this, R.color.text_secondary);
         GOLD = ContextCompat.getColor(this, R.color.brand_gold);
-        TEAL = ContextCompat.getColor(this, R.color.solid_teal);
-        PAGE_BG = ContextCompat.getColor(this, R.color.page_background);
-        CARD = ContextCompat.getColor(this, R.color.card_white);
-        STROKE = ContextCompat.getColor(this, R.color.card_stroke);
+        TEAL = ContextCompat.getColor(this, R.color.eid_primary);
+        PAGE_BG = ContextCompat.getColor(this, R.color.eid_bg);
+        CARD = ContextCompat.getColor(this, R.color.eid_card);
+        STROKE = ContextCompat.getColor(this, R.color.eid_stroke);
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle("تكبيرات العيد");
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
+        com.alaaeltaweel.thikrallah.Utilities.ScreenTheme.apply(this,
+                ContextCompat.getColor(this, R.color.eid_toolbar), PAGE_BG);
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(PAGE_BG);
         root = new LinearLayout(this);

@@ -57,15 +57,15 @@ public class RamadanActivity extends AppCompatActivity {
     private static int STROKE;
 
     private void initColors() {
-        TEAL = androidx.core.content.ContextCompat.getColor(this, R.color.solid_teal);
+        TEAL = androidx.core.content.ContextCompat.getColor(this, R.color.ram_primary);
         TEXT = androidx.core.content.ContextCompat.getColor(this, R.color.text_primary);
         TEXT2 = androidx.core.content.ContextCompat.getColor(this, R.color.text_secondary);
         GOLD = androidx.core.content.ContextCompat.getColor(this, R.color.brand_gold);
-        PAGE_BG = androidx.core.content.ContextCompat.getColor(this, R.color.page_background);
-        STRIPE = androidx.core.content.ContextCompat.getColor(this, R.color.row_stripe);
-        TODAY = androidx.core.content.ContextCompat.getColor(this, R.color.row_highlight);
-        CARD = androidx.core.content.ContextCompat.getColor(this, R.color.card_white);
-        STROKE = androidx.core.content.ContextCompat.getColor(this, R.color.card_stroke);
+        PAGE_BG = androidx.core.content.ContextCompat.getColor(this, R.color.ram_bg);
+        STRIPE = androidx.core.content.ContextCompat.getColor(this, R.color.ram_stripe);
+        TODAY = androidx.core.content.ContextCompat.getColor(this, R.color.ram_today);
+        CARD = androidx.core.content.ContextCompat.getColor(this, R.color.ram_card);
+        STROKE = androidx.core.content.ContextCompat.getColor(this, R.color.ram_stroke);
     }
     private static final int INITIAL_ROWS = 7;
 
@@ -94,6 +94,8 @@ public class RamadanActivity extends AppCompatActivity {
             getSupportActionBar().setTitle("رمضان");
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
+        com.alaaeltaweel.thikrallah.Utilities.ScreenTheme.apply(this,
+                androidx.core.content.ContextCompat.getColor(this, R.color.ram_toolbar), PAGE_BG);
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(PAGE_BG);
