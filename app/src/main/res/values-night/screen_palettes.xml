@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ram_bg">#120D24</color>
+    <color name="ram_card">#1D1636</color>
+    <color name="ram_stroke">#D4AF37</color>
+    <color name="ram_primary">#4A3C8F</color>
+    <color name="ram_toolbar">#2B1F5A</color>
+    <color name="ram_stripe">#171230</color>
+    <color name="ram_today">#2E2354</color>
+    <color name="eid_bg">#08170F</color>
+    <color name="eid_card">#10261A</color>
+    <color name="eid_stroke">#D4AF37</color>
+    <color name="eid_primary">#1B7A4E</color>
+    <color name="eid_toolbar">#14553A</color>
+    <color name="sec_bg">#0B1626</color>
+    <color name="sec_toolbar">#1F3555</color>
+</resources>
