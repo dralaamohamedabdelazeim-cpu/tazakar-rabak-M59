@@ -215,6 +215,8 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     private boolean isMutedByFlip = false;
     // مدة ملف الأذان الشغال (بالمللي ثانية)، بتستخدمها شاشة الأذان لتوزيع الكلمات
     public static volatile int athanDurationMs = 0;
+    // مكان التشغيل الحالي في الأذان (بيتحدث كل ثانية)، عشان الشاشة تكمّل من نفس المكان لو اتفتحت تاني
+    public static volatile int athanPositionMs = 0;
     private boolean mutedForCall = false;
     private final Handler callWatchHandler = new Handler(Looper.getMainLooper());
     private final Runnable callWatchRunnable = new Runnable() {
@@ -225,6 +227,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
                         && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN) && isPlaying()) {
                     int d = player.getDuration();
                     if (d > 0) athanDurationMs = d;
+                    athanPositionMs = player.getCurrentPosition();
                     boolean call = com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(
                             ThikrMediaPlayerService.this, true);
                     if (call && !mutedForCall && !isMutedByFlip) {
@@ -1722,6 +1725,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
         Timber.d("ondestroy called");
         callWatchHandler.removeCallbacks(callWatchRunnable);
         athanDurationMs = 0;
+        athanPositionMs = 0;
 
         // ✅ تنظيف حساس القلب لو الخدمة اتقفلت خالص
         if (flipSensorManager != null) {
