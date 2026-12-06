@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- رمضان: بنفسجي هادي -->
+    <color name="ram_bg">#EFEBF9</color>
+    <color name="ram_card">#FFFFFF</color>
+    <color name="ram_stroke">#D5CCEB</color>
+    <color name="ram_primary">#5B4AA3</color>
+    <color name="ram_toolbar">#4B3A8C</color>
+    <color name="ram_stripe">#F6F3FC</color>
+    <color name="ram_today">#E4DCF7</color>
+    <!-- العيد: أخضر زمردي -->
+    <color name="eid_bg">#E7F5EC</color>
+    <color name="eid_card">#FFFFFF</color>
+    <color name="eid_stroke">#BFE0CC</color>
+    <color name="eid_primary">#1F8A57</color>
+    <color name="eid_toolbar">#1F7A4C</color>
+    <!-- أقسام الإعدادات: أزرق رمادي -->
+    <color name="sec_bg">#E8EFF7</color>
+    <color name="sec_toolbar">#34567F</color>
+</resources>
