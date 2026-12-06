@@ -130,10 +130,13 @@ public class RamadanActivity extends AppCompatActivity {
         intro.setLineSpacing(0f, 1.4f);
         row.addView(intro, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView deco = text("🏮🌙", 44, TEXT);
-        deco.setGravity(Gravity.CENTER);
-        row.addView(deco, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // فانوس رمضان (صورة بدل الإيموجي)
+        android.widget.ImageView deco = new android.widget.ImageView(this);
+        deco.setImageResource(R.drawable.ic_ramadan_fanous);
+        deco.setAdjustViewBounds(true);
+        LinearLayout.LayoutParams decoLp = new LinearLayout.LayoutParams(dp(64), dp(80));
+        decoLp.setMarginStart(dp(10));
+        row.addView(deco, decoLp);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -439,6 +442,16 @@ public class RamadanActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        // أيقونة المدفع: صورة بدل إيموجي السماعة
+        if (title.startsWith("🔊")) {
+            title = title.replaceFirst("^🔊\\s*", "");
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            icon.setImageResource(R.drawable.ic_ramadan_cannon);
+            LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+            iconLp.setMarginEnd(dp(10));
+            row.addView(icon, iconLp);
+        }
 
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(LinearLayout.VERTICAL);
