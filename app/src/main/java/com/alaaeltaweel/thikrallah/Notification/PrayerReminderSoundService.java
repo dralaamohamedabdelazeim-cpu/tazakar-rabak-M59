@@ -96,6 +96,23 @@ public class PrayerReminderSoundService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable hardStop = this::finishAndStop;
 
+    // لو حاجة وقفت الصوت في النص (زي إشعار تطبيق تاني)، نكمّله من نفس المكان
+    private final Runnable resumeCheck = new Runnable() {
+        @Override
+        public void run() {
+            MediaPlayer p = player;
+            if (p == null) return;
+            try {
+                if (!p.isPlaying() && !isInCall()
+                        && p.getCurrentPosition() < p.getDuration() - 1000) {
+                    p.start();
+                }
+            } catch (Exception ignored) {
+            }
+            handler.postDelayed(this, 500);
+        }
+    };
+
     // نتجاهل تغيير التركيز الصوتي العادي (إشعار واتساب مثلاً)، لكن لو جت مكالمة نوقف الصوت فورًا
     private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
         if (change != AudioManager.AUDIOFOCUS_GAIN && isInCall()) {
@@ -334,6 +351,8 @@ public class PrayerReminderSoundService extends Service {
             player = p;
             handler.removeCallbacks(hardStop);
             handler.postDelayed(hardStop, MAX_PLAY_MS);
+            handler.removeCallbacks(resumeCheck);
+            handler.postDelayed(resumeCheck, 700);
         } catch (Exception e) {
             Log.e(TAG, "playSound failed: " + e.getMessage());
             finishAndStop();
@@ -386,6 +405,7 @@ public class PrayerReminderSoundService extends Service {
     }
 
     private void releasePlayer() {
+        handler.removeCallbacks(resumeCheck);
         if (player != null) {
             try { player.setOnCompletionListener(null); } catch (Exception ignored) { }
             try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) { }
