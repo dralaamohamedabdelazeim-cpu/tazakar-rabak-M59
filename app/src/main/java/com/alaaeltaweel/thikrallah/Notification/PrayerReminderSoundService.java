@@ -45,6 +45,9 @@ public class PrayerReminderSoundService extends Service {
     public static final String EXTRA_IQAMA_SOUND = "iqama_sound";
     public static final String KIND_PRE_ATHAN = "pre_athan";
     public static final String KIND_IQAMA = "iqama";
+    /** true طول ما صوت اقتربت الصلاة/الإقامة/التكبير شغال، عشان الأذكار تستنى */
+    public static volatile boolean reminderSoundActive = false;
+
     public static final String KIND_TAKBEER_PRAYER = "takbeer_prayer"; // تكبير صلاة العيد
     public static final String KIND_TAKBEER_AFTER = "takbeer_after";   // تكبير بعد الصلوات في أيام العيد
     public static final String KIND_ANNOUNCE = "announce";           // "حان الآن موعد صلاة ..." قبل الأذان
@@ -184,7 +187,7 @@ public class PrayerReminderSoundService extends Service {
     }
 
     private boolean isInCall() {
-        return CallStateHelper.isInCall(this, true);
+        return CallStateHelper.isRealCall(this);
     }
 
     // النسخة القديمة كانت بتخلي صوت المنبه صفر لما المستخدم يضغط على الإشعار. بنصلحه مرة واحدة بس.
@@ -349,6 +352,7 @@ public class PrayerReminderSoundService extends Service {
             p.prepare();
             p.start();
             player = p;
+            reminderSoundActive = true;
             handler.removeCallbacks(hardStop);
             handler.postDelayed(hardStop, MAX_PLAY_MS);
             handler.removeCallbacks(resumeCheck);
@@ -364,7 +368,8 @@ public class PrayerReminderSoundService extends Service {
         if (audioManager == null) return;
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                // EXCLUSIVE: التطبيقات التانية (فيديو/ميديا) توقف خالص بدل ما تخفض الصوت بس
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
                         .setAudioAttributes(new AudioAttributes.Builder()
                                 .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -405,6 +410,7 @@ public class PrayerReminderSoundService extends Service {
     }
 
     private void releasePlayer() {
+        reminderSoundActive = false;
         handler.removeCallbacks(resumeCheck);
         if (player != null) {
             try { player.setOnCompletionListener(null); } catch (Exception ignored) { }
