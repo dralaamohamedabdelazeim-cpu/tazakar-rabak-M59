@@ -228,8 +228,8 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
                     int d = player.getDuration();
                     if (d > 0) athanDurationMs = d;
                     athanPositionMs = player.getCurrentPosition();
-                    boolean call = com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(
-                            ThikrMediaPlayerService.this, true, true);
+                    boolean call = com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isRealCall(
+                            ThikrMediaPlayerService.this);
                     if (call && !mutedForCall && !isMutedByFlip) {
                         mutedForCall = true;
                         isMutedByFlip = true;               // نفس آلية الكتم اللي بتمنع رفع الصوت
@@ -1227,7 +1227,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
         int ret = requestAudioFocus();
 
-        if (ret == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (mayPlay(ret)) {
 
             Timber.d("audiofocus request granted");
 
@@ -1391,7 +1391,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
                 int ret = requestAudioFocus();
 
-                if (ret == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                if (mayPlay(ret)) {
 
                     Timber.d("audio focus request granted.");
 
@@ -1505,7 +1505,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
                 Log.d(TAG, "requestAudioFocus returned " + ret);
 
-                if (ret == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                if (mayPlay(ret)) {
 
                     Log.d(TAG, "calling  startPlayerIfAllowed ");
 
@@ -1651,7 +1651,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
         Timber.d("audiofocus request return code is %s", ret);
 
-        if (ret == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (mayPlay(ret)) {
 
             Timber.d("audiofocus request granted =%s", AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
 
@@ -1665,7 +1665,25 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
 
 
+    /** الأذان بيشتغل حتى لو التركيز اتأخر أو اترفض (الأولوية ليه)، وباقي الأصوات لازم التركيز يتمنح */
+    private boolean mayPlay(int focusResult) {
+        return focusResult == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                || (getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN));
+    }
+
+    /** الأذكار تستنى لو الأذان أو اقتربت الصلاة أو الإقامة شغالين (إلا لو المستخدم هو اللي دوس تشغيل) */
+    private boolean shouldYieldToPrayerSound() {
+        if (this.isUserAction) return false;
+        if (getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN)) return false;
+        return isAthanSoundActive
+                || com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.reminderSoundActive;
+    }
+
     private int requestAudioFocus() {
+        if (shouldYieldToPrayerSound()) {
+            lastFocusRequestResult = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+            return AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+        }
 
         // ✅ الأذان المكتوم وقت مكالمة مايحتاجش تركيز صوتي - وطلبه بيسحب الصوت من تطبيق المكالمة نفسه
         if (!this.isUserAction && this.getThikrType() != null
@@ -2225,7 +2243,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     final android.media.MediaPlayer playerAtPauseTime = player;
     new Handler(Looper.getMainLooper()).postDelayed(() -> {
         if (player == playerAtPauseTime && player != null && !isPlaying()
-                && !isCallActive()) {
+                && !isCallActive() && !shouldYieldToPrayerSound()) {
             Timber.d("transient-pause safety-net: resuming playback, focus was never returned");
             startPlayerIfAllowed();   // لو لسه في مكالمة، startPlayerIfAllowed نفسها بتقفل الصوت
         }
@@ -2348,7 +2366,8 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
         try {
             // الفحص الإضافي لمكالمات الإنترنت للأذان بس، عشان الأذكار العادية ماتتأجلش بالغلط
             boolean athanNow = getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN);
-            return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(this, true, athanNow);
+            if (athanNow) return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isRealCall(this);
+            return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(this, true, false);
         } catch (Exception e) {
             return false;
         }
@@ -2424,7 +2443,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
         Timber.d("request audio focus return code is %s", ret);
 
-        if (ret == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (mayPlay(ret)) {
 
             Timber.d("request audio focus granted");
 
