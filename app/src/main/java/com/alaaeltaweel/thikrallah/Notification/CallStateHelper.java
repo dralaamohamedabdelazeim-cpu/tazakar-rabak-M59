@@ -11,6 +11,14 @@ import android.telephony.TelephonyManager;
  */
 public class CallStateHelper {
     public static boolean isInCall(Context ctx, boolean includeVoip) {
+        return isInCall(ctx, includeVoip, false);
+    }
+
+    /**
+     * scanPlayback: فحص إضافي لنوع الصوت الشغال من تطبيقات تانية (مكالمات ماسنجر وغيره اللي مبتغيّرش وضع الصوت).
+     * بنستخدمه مع الأذان بس، عشان ممكن يدّي نتيجة غلط لو تطبيق سايب صوت مكالمات في الخلفية.
+     */
+    public static boolean isInCall(Context ctx, boolean includeVoip, boolean scanPlayback) {
         try {
             AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
@@ -18,7 +26,7 @@ public class CallStateHelper {
                 if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE) return true;
                 if (includeVoip && mode == AudioManager.MODE_IN_COMMUNICATION) return true;
                 // مكالمات الإنترنت أحياناً مبتغيّرش وضع الصوت، فنشوف نوع الصوت الشغال من تطبيقات تانية
-                if (includeVoip && android.os.Build.VERSION.SDK_INT >= 26) {
+                if (includeVoip && scanPlayback && android.os.Build.VERSION.SDK_INT >= 26) {
                     java.util.List<android.media.AudioPlaybackConfiguration> configs = am.getActivePlaybackConfigurations();
                     if (configs != null) {
                         for (android.media.AudioPlaybackConfiguration c : configs) {
@@ -26,8 +34,7 @@ public class CallStateHelper {
                             if (a == null) continue;
                             int u = a.getUsage();
                             if (u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION
-                                    || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING
-                                    || u == android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE) {
+                                    || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING) {
                                 return true;
                             }
                         }
