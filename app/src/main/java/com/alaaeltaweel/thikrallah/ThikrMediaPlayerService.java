@@ -229,7 +229,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
                     if (d > 0) athanDurationMs = d;
                     athanPositionMs = player.getCurrentPosition();
                     boolean call = com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(
-                            ThikrMediaPlayerService.this, true);
+                            ThikrMediaPlayerService.this, true, true);
                     if (call && !mutedForCall && !isMutedByFlip) {
                         mutedForCall = true;
                         isMutedByFlip = true;               // نفس آلية الكتم اللي بتمنع رفع الصوت
@@ -2346,7 +2346,9 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
             }
         } catch (Exception ignored) { }
         try {
-            return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(this, true);
+            // الفحص الإضافي لمكالمات الإنترنت للأذان بس، عشان الأذكار العادية ماتتأجلش بالغلط
+            boolean athanNow = getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN);
+            return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(this, true, athanNow);
         } catch (Exception e) {
             return false;
         }
