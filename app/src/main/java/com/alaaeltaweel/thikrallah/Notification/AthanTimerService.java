@@ -370,7 +370,7 @@ public class AthanTimerService extends Service {
 
 			long nowMs = System.currentTimeMillis();
 			long intervalMs = intervalMinutes * 60 * 1000L;
-			long graceMs = 5 * 60 * 1000L;
+			long graceMs = 2 * 60 * 1000L;
 
 			if ((nowMs - lastFired) > (intervalMs + graceMs)) {
 				sharedPrefs.edit().putLong("last_general_thikr_time", nowMs).commit();

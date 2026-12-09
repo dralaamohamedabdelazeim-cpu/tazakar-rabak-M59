@@ -89,6 +89,9 @@ public class MyAlarmsManager {
         Long diff = timestamp - sharedPrefs.getLong("lastAlarmsUpdate", 0);
         if (diff < 3000) {
             Log.d(TAG, "last AlarmsUpdate less than 5 second" + diff);
+            // الذكر العام ما يتعطلش بسبب فحص التكرار السريع: لو منبهه اشتغل ومحدش حجز اللي بعده، نحجزه فورًا
+            // (زمان الحجز كان بيتخطى هنا فالسلسلة كانت بتقف وتتحجز تاني في وقت عشوائي مع أي تحديث تاني)
+            ensureGeneralThikrArmed();
             return;
         }
         sharedPrefs.edit().putLong("lastAlarmsUpdate", timestamp).commit();
@@ -565,6 +568,93 @@ private void setAlarmClockHighPriority(long timeInMilliseconds, PendingIntent op
                 }
                 return false;
             }
+        }
+    }
+
+    /** لو ميعاد الذكر العام فات (اشتغل) ولسه مفيش ميعاد بعده، احجزه فورًا. */
+    private void ensureGeneralThikrArmed() {
+        try {
+            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
+            if (!sp.getBoolean("RemindmeThroughTheDay", true)) {
+                return;
+            }
+            long next = sp.getLong("next_general_thikr_scheduled_time", 0);
+            if (next > System.currentTimeMillis()) {
+                return;   // لسه في ميعاد جاي محجوز
+            }
+            rescheduleGeneralThikrNow();
+        } catch (Exception e) {
+            Log.e(TAG, "ensureGeneralThikrArmed failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * يحجز الذكر العام الجاي بعد (المدة اللي المستخدم اختارها) من دلوقتي بالظبط،
+     * من غير ما يتأثر بفحص التكرار السريع. بيتنادى بعد كل ذكر اشتغل (منبه أو فتح شاشة).
+     */
+    public void rescheduleGeneralThikrNow() {
+        try {
+            if (context == null) {
+                return;
+            }
+            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
+            if (!sp.getBoolean("RemindmeThroughTheDay", true)) {
+                return;
+            }
+            alarmMgr = (AlarmManager) context.getSystemService(ALARM_SERVICE);
+            String intervalStr = sp.getString("RemindMeEvery", "60");
+            int interval;
+            try {
+                interval = Integer.parseInt(intervalStr);
+            } catch (Exception e) {
+                interval = 60;
+                intervalStr = "60";
+            }
+            if (interval < 1) {
+                interval = 60;
+                intervalStr = "60";
+            }
+            Intent launchIntent = new Intent("com.alaaeltaweel.thikrallah.Notification.ThikrAlarmReceiver");
+            launchIntent.setClass(context, ThikrAlarmReceiver.class);
+            PendingIntent pendingIntentGeneral = PendingIntent.getBroadcast(context, requestCodeRandomAlarm,
+                    launchIntent.putExtra("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_GENERAL_THIKR),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            alarmMgr.cancel(pendingIntentGeneral);
+
+            Calendar next = Calendar.getInstance();
+            next.add(Calendar.MINUTE, interval);
+
+            // لو الميعاد الجاي واقع في فترة الراحة، نقفز لآخرها (نفس منطق التحديث الكامل)
+            if (sp.getBoolean("quiet_time_choice", true)) {
+                String[] qStart = sp.getString("quiet_time_start", "22:00").split(":", 2);
+                String[] qEnd = sp.getString("quiet_time_end", "22:00").split(":", 2);
+                int quietStartMin = Integer.parseInt(qStart[0]) * 60 + Integer.parseInt(qStart[1]);
+                int quietEndMin = Integer.parseInt(qEnd[0]) * 60 + Integer.parseInt(qEnd[1]);
+                int targetMin = next.get(Calendar.HOUR_OF_DAY) * 60 + next.get(Calendar.MINUTE);
+                boolean within;
+                if (quietStartMin > quietEndMin) {
+                    within = (targetMin >= quietStartMin) || (targetMin < quietEndMin);
+                } else {
+                    within = (targetMin >= quietStartMin) && (targetMin < quietEndMin);
+                }
+                if (within) {
+                    boolean crossesMidnight = quietStartMin > quietEndMin && targetMin >= quietStartMin;
+                    next = Calendar.getInstance();
+                    next.set(Calendar.HOUR_OF_DAY, Integer.parseInt(qEnd[0]));
+                    next.set(Calendar.MINUTE, Integer.parseInt(qEnd[1]));
+                    next.set(Calendar.SECOND, 0);
+                    if (crossesMidnight) {
+                        next.add(Calendar.DATE, 1);
+                    }
+                }
+            }
+            setAlarm(next, pendingIntentGeneral);
+            sp.edit()
+                    .putLong("next_general_thikr_scheduled_time", next.getTimeInMillis())
+                    .putString("next_general_thikr_scheduled_interval", intervalStr)
+                    .commit();
+        } catch (Exception e) {
+            Log.e(TAG, "rescheduleGeneralThikrNow failed: " + e.getMessage());
         }
     }
 

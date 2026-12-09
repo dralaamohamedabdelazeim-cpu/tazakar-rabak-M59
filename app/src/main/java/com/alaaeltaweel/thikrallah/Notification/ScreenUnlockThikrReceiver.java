@@ -84,6 +84,8 @@ public class ScreenUnlockThikrReceiver extends BroadcastReceiver {
             editor.putInt("thikr_current_index", currentIndex + 1);
             editor.putLong("last_general_thikr_time", System.currentTimeMillis());
             editor.apply();
+            // الذكر القادم بيتحسب من دلوقتي، عشان المسافة بين أي ذكرين ما تقلش عن المدة اللي اخترتها
+            new MyAlarmsManager(context).rescheduleGeneralThikrNow();
 
             Log.d(TAG, "Showing screen-unlock thikr bubble");
             Intent intentChatHead = new Intent(context.getApplicationContext(), ChatHeadService.class);
