@@ -25,6 +25,9 @@ public class QuranApplication extends Application {
   @Override
   public void onCreate() {
     super.onCreate();
+    // شاشة تقرير الأخطاء بتشتغل في عملية منفصلة، فمانحمّلش فيها باقي التطبيق
+    if (com.alaaeltaweel.thikrallah.Utilities.CrashReporter.isCrashProcess()) return;
+    com.alaaeltaweel.thikrallah.Utilities.CrashReporter.install(this);
     com.alaaeltaweel.thikrallah.Utilities.ThemeHelper.apply(this);
     Timber.plant(new RecordingLogTree());
     this.applicationComponent = initializeInjector();
