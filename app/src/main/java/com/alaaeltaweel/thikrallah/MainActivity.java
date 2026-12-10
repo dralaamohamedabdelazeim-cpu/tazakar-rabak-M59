@@ -631,14 +631,16 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
         PreferenceManager.setDefaultValues(this.getApplicationContext(), R.xml.preferences_athan, true);
         PreferenceManager.setDefaultValues(this.getApplicationContext(), R.xml.preferences_general, true);
         mcontext = this.getApplicationContext();
-        populateBuiltinDatabase();
+        try { populateBuiltinDatabase(); } catch (Exception e) { Log.e(TAG, "populateBuiltinDatabase failed", e); }
         if (!mPrefs.getBoolean("isFirstLaunch", true) &&
                 !mPrefs.getBoolean("isMigrated", false) &&
                 ContextCompat.checkSelfPermission(this,
                         Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) {
             //if it is not first launch and we have storage permission and we have not backed up
-            FilesMigration migration = new FilesMigration();
-            migration.execute(this.getApplicationContext());
+            try {
+                FilesMigration migration = new FilesMigration();
+                migration.execute(this.getApplicationContext());
+            } catch (Exception e) { Log.e(TAG, "FilesMigration failed", e); }
         } else {
             mPrefs.edit().putBoolean("isMigrated", true).apply();
         }
@@ -649,8 +651,10 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
 
         //new WhatsNewScreen(this).show();
         //below is not nice or organized but will refactor and improve code next time
-        MyListPreference isDownload = new MyListPreference(this);
-        isDownload.downloadFilesIfNeeded();
+        try {
+            MyListPreference isDownload = new MyListPreference(this);
+            isDownload.downloadFilesIfNeeded();
+        } catch (Exception e) { Log.e(TAG, "downloadFilesIfNeeded failed", e); }
         //new AppRater().app_launched(new WeakReference<>(this));
         setContentView(R.layout.activity_main);
         if (savedInstanceState == null) {
@@ -678,13 +682,13 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
 
         }
         if (!mPrefs.getBoolean("protected", false)) {
-            showDeviceOptimizationDialog(false);
+            try { showDeviceOptimizationDialog(false); } catch (Exception e) { Log.e(TAG, "optimization dialog failed", e); }
         }
 
 
         PowerManager powerManager = (PowerManager) getApplicationContext().getSystemService(POWER_SERVICE);
         String packageName = "com.alaaeltaweel.thikrallah";
-        startAthanTimer(this.getApplicationContext());
+        try { startAthanTimer(this.getApplicationContext()); } catch (Exception e) { Log.e(TAG, "startAthanTimer failed", e); }
         Intent intent = this.getIntent();
         boolean isNotification = intent.getBooleanExtra("FromNotification", false);
         if (isNotification == true) {
@@ -720,7 +724,12 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
     public static void startAthanTimer(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         boolean isTimer = prefs.getBoolean("foreground_athan_timer", true);
-        double latitude = Double.parseDouble(PreferenceManager.getDefaultSharedPreferences(context).getString("latitude", "0.0"));
+        double latitude;
+        try {
+            latitude = Double.parseDouble(PreferenceManager.getDefaultSharedPreferences(context).getString("latitude", "0.0"));
+        } catch (Exception e) {
+            latitude = 0.0;   // قيمة تالفة أو فاضية: نتعامل معاها كأن الموقع مش متحدد بدل ما التطبيق يقع
+        }
 
         boolean isLocationDefined = latitude != 0.0;
         if (isTimer && isLocationDefined) {
