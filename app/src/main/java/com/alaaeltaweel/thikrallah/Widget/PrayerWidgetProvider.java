@@ -254,7 +254,7 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         if (am != null) {
             long next = SystemClock.elapsedRealtime() + (15 * 60 * 1000);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, next, pi);
+                com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(am, AlarmManager.ELAPSED_REALTIME_WAKEUP, next, pi);
             } else {
                 am.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, next, pi);
             }
