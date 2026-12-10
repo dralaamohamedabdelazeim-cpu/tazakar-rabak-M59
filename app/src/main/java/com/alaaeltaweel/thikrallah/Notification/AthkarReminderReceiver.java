@@ -92,8 +92,7 @@ public class AthkarReminderReceiver extends BroadcastReceiver {
         calendar.set(java.util.Calendar.SECOND, 0);
         calendar.add(java.util.Calendar.DAY_OF_YEAR, 1);
 
-        alarmManager.setExactAndAllowWhileIdle(
-            android.app.AlarmManager.RTC_WAKEUP,
+        com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(alarmManager, android.app.AlarmManager.RTC_WAKEUP,
             calendar.getTimeInMillis(),
             pendingIntent);
     }

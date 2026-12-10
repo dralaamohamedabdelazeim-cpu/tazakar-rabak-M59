@@ -314,8 +314,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                     new Intent(context, ThikrAlarmReceiver.class).putExtras(data),
                     android.app.PendingIntent.FLAG_UPDATE_CURRENT |
                     android.app.PendingIntent.FLAG_IMMUTABLE);
-                alarmManager.setExactAndAllowWhileIdle(
-                    android.app.AlarmManager.RTC_WAKEUP,
+                com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(alarmManager, android.app.AlarmManager.RTC_WAKEUP,
                     System.currentTimeMillis() + (10 * 60 * 1000),
                     pendingIntent);
                 if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();

@@ -118,8 +118,7 @@ private PhoneStateListener phoneStateListener;
                     android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(
                         getApplicationContext(), pendingThikrDataType.hashCode() + 9999, retry,
                         android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
-                    alarmMgr.setExactAndAllowWhileIdle(
-                        android.app.AlarmManager.RTC_WAKEUP,
+                    com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(alarmMgr, android.app.AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + 3000, pi);
                 }
             }

@@ -510,7 +510,7 @@ public class MyAlarmsManager {
     private void setSilentAlarm(Calendar time, PendingIntent pendingIntent) {
     long timeInMs = time.getTimeInMillis();
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        alarmMgr.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMs, pendingIntent);
+        com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(alarmMgr, AlarmManager.RTC_WAKEUP, timeInMs, pendingIntent);
     } else {
         alarmMgr.setExact(AlarmManager.RTC_WAKEUP, timeInMs, pendingIntent);
     }
