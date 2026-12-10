@@ -13,8 +13,9 @@ import java.util.Calendar;
 public class ReminderScheduler {
 
     public static void scheduleAllReminders(Context context) {
-        schedulePrayerReminders(context);
-        scheduleAthkarReminders(context);
+        // كل واحدة لوحدها في try/catch: أي خطأ هنا ما يقفلش التطبيق وقت الفتح
+        try { schedulePrayerReminders(context); } catch (Exception e) { android.util.Log.e("ReminderScheduler", "prayer reminders failed", e); }
+        try { scheduleAthkarReminders(context); } catch (Exception e) { android.util.Log.e("ReminderScheduler", "athkar reminders failed", e); }
     }
 
     private static void schedulePrayerReminders(Context context) {
@@ -69,8 +70,7 @@ public class ReminderScheduler {
         }
 
         // ✅ setExactAndAllowWhileIdle بدل setRepeating - دقة حقيقية بدل تقريب أندرويد للبطارية
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
+        com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP,
             calendar.getTimeInMillis(),
             pendingIntent);
     }
@@ -123,8 +123,7 @@ public class ReminderScheduler {
         }
 
         // ✅ setExactAndAllowWhileIdle بدل setRepeating - دقة حقيقية بدل تقريب أندرويد للبطارية
-        alarmManager.setExactAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
+        com.alaaeltaweel.thikrallah.Utilities.SafeAlarm.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP,
             calendar.getTimeInMillis(),
             pendingIntent);
     }
