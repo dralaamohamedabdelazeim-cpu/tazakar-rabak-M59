@@ -90,7 +90,7 @@ public class ThikrService extends IntentService  {
     private boolean isInCall() {
     
         // فحص موحّد بدون الاعتماد على إذن الهاتف (مكالمة عادية / رنين / إنترنت)
-        return CallStateHelper.isRealCall(this);
+        return CallStateHelper.isInCall(this, true);
     }
 private PhoneStateListener phoneStateListener;
     private boolean pendingThikrAfterCall = false;

@@ -209,7 +209,7 @@ public class PrayerReminderSoundService extends Service {
     // إعلان "حان الآن موعد صلاة ..." قبل الأذان، وبعده يبدأ الأذان
     // ------------------------------------------------------------------
     private void startAthanIfAllowed(String athanType) {
-        if (!CallStateHelper.isRealCall(this)) startAthanOnce(this, athanType);
+        if (!CallStateHelper.isInCall(this, true)) startAthanOnce(this, athanType);
     }
 
     private void handleAnnounce(final String athanType, String prayerKey) {
