@@ -110,7 +110,7 @@ public class PrefsGeneralFragment extends PreferenceFragmentCompat implements On
 
         // 3) استثناء البطارية القياسي (مش خاص بشركة معينة)
         PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        if (powerManager != null && !powerManager.isIgnoringBatteryOptimizations(context.getPackageName())) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && powerManager != null && !powerManager.isIgnoringBatteryOptimizations(context.getPackageName())) {
             try {
                 Intent batteryIntent = new Intent();
                 batteryIntent.setAction(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
