@@ -625,7 +625,7 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
         MainActivity.setLocale(this);
         super.onCreate(savedInstanceState);
         ReminderScheduler.scheduleAllReminders(this);
-        requestNormalPermissions();
+        try { requestNormalPermissions(); } catch (Exception e) { Log.e(TAG, "requestNormalPermissions failed", e); }
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         PreferenceManager.setDefaultValues(this.getApplicationContext(), R.xml.preferences, true);
         PreferenceManager.setDefaultValues(this.getApplicationContext(), R.xml.preferences_athan, true);
@@ -670,9 +670,13 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
             Handler handler = new Handler(Looper.getMainLooper());
 
             executor.execute(() -> {
-                CitiesCoordinatesDbOpenHelper citiesDb = CitiesCoordinatesDbOpenHelper.getInstance(this);
-                if (citiesDb.checkDataBase()){
-                    mPrefs.edit().putBoolean("isCitiesDatabaseCopied", true).apply();
+                try {
+                    CitiesCoordinatesDbOpenHelper citiesDb = CitiesCoordinatesDbOpenHelper.getInstance(this);
+                    if (citiesDb.checkDataBase()){
+                        mPrefs.edit().putBoolean("isCitiesDatabaseCopied", true).apply();
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "cities db copy failed", e);   // أي خطأ في خيط الخلفية كان بيقفل التطبيق كله
                 }
 
                 handler.post(() -> {
