@@ -2367,7 +2367,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
             // الفحص الإضافي لمكالمات الإنترنت للأذان بس، عشان الأذكار العادية ماتتأجلش بالغلط
             boolean athanNow = getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN);
             if (athanNow) return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isRealCall(this);
-            return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isRealCall(this);
+            return com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(this, true, false);
         } catch (Exception e) {
             return false;
         }
