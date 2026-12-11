@@ -28,10 +28,10 @@ public class QuranApplication extends Application {
     // شاشة تقرير الأخطاء بتشتغل في عملية منفصلة، فمانحمّلش فيها باقي التطبيق
     if (com.alaaeltaweel.thikrallah.Utilities.CrashReporter.isCrashProcess()) return;
     com.alaaeltaweel.thikrallah.Utilities.CrashReporter.install(this);
-    com.alaaeltaweel.thikrallah.Utilities.ThemeHelper.apply(this);
-    Timber.plant(new RecordingLogTree());
+    try { com.alaaeltaweel.thikrallah.Utilities.ThemeHelper.apply(this); } catch (Exception e) { android.util.Log.e("QuranApplication", "theme apply failed", e); }
+    try { Timber.plant(new RecordingLogTree()); } catch (Exception e) { android.util.Log.e("QuranApplication", "timber failed", e); }
     this.applicationComponent = initializeInjector();
-    ApplicationStarter.initialize(this, true);
+    try { ApplicationStarter.initialize(this, true); } catch (Exception e) { android.util.Log.e("QuranApplication", "time4j init failed", e); }
 
   }
 
