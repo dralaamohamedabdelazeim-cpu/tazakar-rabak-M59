@@ -45,7 +45,7 @@ public class RamadanSoundService extends Service {
         showForegroundNotification();
 
         // ✅ مفيش صوت (مدفع/مسحراتي) أثناء المكالمات
-        if (CallStateHelper.isInCall(this, true)) {
+        if (CallStateHelper.isRealCall(this)) {
             Log.d(TAG, "call in progress - skipping ramadan sound");
             stopForeground(true);
             stopSelf();

@@ -152,7 +152,7 @@ public class DuaPlayerHelper {
 
     // ✅ التحقق من وجود مكالمة هاتفية دلوقتي
     private static boolean isInCallNow(Context context) {
-        return CallStateHelper.isInCall(context, true);
+        return CallStateHelper.isRealCall(context);
     }
 
     private static void showDuaStopNotification(Context context) {

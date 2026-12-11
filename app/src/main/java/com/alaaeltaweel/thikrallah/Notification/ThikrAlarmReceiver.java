@@ -303,7 +303,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                 Log.d(TAG, "Cannot check call state");
             }
             // ✅ كمان مكالمات واتساب والإنترنت (مش بتظهر في TelephonyManager)، ومن غير ما نحتاج إذن الهاتف
-            isInCallForThikr = isInCallForThikr || CallStateHelper.isInCall(context, true);
+            isInCallForThikr = isInCallForThikr || CallStateHelper.isRealCall(context);
             if (isInCallForThikr) {
                 Log.d(TAG, "Call in progress, scheduling thikr after 15 min");
                 android.app.AlarmManager alarmManager =
