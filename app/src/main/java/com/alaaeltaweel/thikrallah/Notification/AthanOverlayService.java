@@ -144,7 +144,7 @@ public class AthanOverlayService extends Service {
             return START_NOT_STICKY;
         }
 
-        if (!Settings.canDrawOverlays(this)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
             Log.d(TAG, "No overlay permission - cannot show fallback screen");
             stopSelf();
             return START_NOT_STICKY;
