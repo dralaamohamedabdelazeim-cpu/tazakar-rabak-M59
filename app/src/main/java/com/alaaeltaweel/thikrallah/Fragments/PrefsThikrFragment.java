@@ -55,6 +55,18 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 				}
 			});
 		}
+		Preference debugRow = findPreference("thikr_debug_open");
+		if (debugRow != null) {
+			debugRow.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+				@Override
+				public boolean onPreferenceClick(Preference preference) {
+					if (getActivity() != null) {
+						startActivity(new Intent(getActivity(), com.alaaeltaweel.thikrallah.Utilities.ThikrLogActivity.class));
+					}
+					return true;
+				}
+			});
+		}
 		setupAccordion();
 	}
 
