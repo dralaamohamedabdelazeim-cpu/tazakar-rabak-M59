@@ -215,6 +215,7 @@ public class MyAlarmsManager {
 
             if (storedNextTime > now.getTimeInMillis() && !intervalChanged) {
                 Log.d("MyAlarmsManager", "General thikr already scheduled, skipping reschedule");
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "جدولة: الميعاد المخزّن لسه سليم " + com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.fmt(storedNextTime));
             } else {
                 alarmMgr.cancel(pendingIntentGeneral);
                 Calendar calendar1 = Calendar.getInstance();
@@ -252,6 +253,7 @@ public class MyAlarmsManager {
                 }
                 
                 this.setAlarm(calendar1, pendingIntentGeneral);
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "جدولة: ميعاد جديد " + com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.fmt(calendar1.getTimeInMillis()));
                 sharedPrefs.edit()
                         .putLong("next_general_thikr_scheduled_time", calendar1.getTimeInMillis())
                         .putString("next_general_thikr_scheduled_interval", scheduleSignature)

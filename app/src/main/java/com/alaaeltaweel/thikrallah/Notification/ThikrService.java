@@ -181,6 +181,7 @@ private PhoneStateListener phoneStateListener;
             long lastClaimedOccurrence = sharedPrefs.getLong("last_claimed_general_thikr_occurrence", 0);
             if (thisOccurrence != 0 && thisOccurrence == lastClaimedOccurrence) {
                 Log.d(TAG, "This general thikr occurrence already claimed, skipping duplicate trigger");
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "اتخطى: الميعاد ده اتحجز قبل كده (ميعاد مخزّن قديم)");
                 return;
             }
             sharedPrefs.edit().putLong("last_claimed_general_thikr_occurrence", thisOccurrence).commit();
@@ -188,7 +189,10 @@ private PhoneStateListener phoneStateListener;
 			try {
                 MyDBHelper db = new MyDBHelper(this);
                 ArrayList<UserThikr> allThikrs = db.getAllEnabledThikrs();
-                if (allThikrs == null || allThikrs.isEmpty()) return;
+                if (allThikrs == null || allThikrs.isEmpty()) {
+                    com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "اتخطى: مفيش أذكار مفعّلة في القايمة");
+                    return;
+                }
                 int currentIndex = sharedPrefs.getInt("thikr_current_index", 0) % allThikrs.size();
                 UserThikr thikr = allThikrs.get(currentIndex);
                 sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).apply();
@@ -204,6 +208,7 @@ private PhoneStateListener phoneStateListener;
                 int reminderType = Integer.parseInt(sharedPrefs.getString("RemindmeThroughTheDayType", "1"));
                 // ✅ فترة الراحة المفروض توقف كل حاجة مع بعض (صوت + فقاعة + إشعار)، مش الصوت بس
                 boolean isQuietTime = isTimeNowQuietTime();
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "ذكر عام: نوع=" + reminderType + " وقت راحة=" + isQuietTime + " دعاء شغال=" + DuaPlayerHelper.isDuaPlaying() + " ملف=" + thikr.getFile());
                 //fire text chat head service
                 if (!isQuietTime && (reminderType == 1 || reminderType == 3)) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -234,6 +239,7 @@ private PhoneStateListener phoneStateListener;
                         sharedPrefs.edit().putString("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_GENERAL_THIKR).apply();
                         data.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_PLAY);
                         Log.d(TAG, "fileNumber sent through intent is " + fileNumber);
+                        com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "بدأ تشغيل الصوت (اتبعت لخدمة التشغيل)");
                         data.putInt("FILE", fileNumber);
                         data.putString("FILE_PATH", thikr.getFile());
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -243,12 +249,14 @@ private PhoneStateListener phoneStateListener;
                         }
                     } else {
                         Log.d(TAG, "Call in progress, will resume after call ends");
+                        com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "اتأجل: الفحص شاف مكالمة");
                         pendingThikrAfterCall = true;
                         pendingThikrDataType = MainActivity.DATA_TYPE_GENERAL_THIKR;
                     }
                 }
             } catch (Exception e) {
                 Log.d(TAG, "Error while processing general thikr, will still reschedule next occurrence: " + e.getMessage());
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "خطأ في الذكر العام: " + e);
             } finally {
                 SharedPreferences finalPrefs = PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext());
                 long nextScheduled = finalPrefs.getLong("next_general_thikr_scheduled_time", 0);

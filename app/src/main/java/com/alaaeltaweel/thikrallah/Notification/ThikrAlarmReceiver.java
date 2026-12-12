@@ -110,6 +110,9 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
         }
 
         String dataType = data.getString("com.alaaeltaweel.thikrallah.datatype");
+        if (dataType != null && (MainActivity.DATA_TYPE_GENERAL_THIKR.equals(dataType) || dataType.contains(MainActivity.DATA_TYPE_ATHAN))) {
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "وصل منبه: " + dataType);
+        }
 
         // ✅ تنبيه قبل الصلاة بـ 15 دقيقة
         if (dataType != null && dataType.startsWith(MyAlarmsManager.DATA_TYPE_PRE_ATHAN)) {
@@ -306,6 +309,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
             isInCallForThikr = isInCallForThikr || CallStateHelper.isRealCall(context);
             if (isInCallForThikr) {
                 Log.d(TAG, "Call in progress, scheduling thikr after 15 min");
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "الذكر اتأجل 10 دقايق: الفحص شاف مكالمة");
                 android.app.AlarmManager alarmManager =
                     (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
                 android.app.PendingIntent pendingIntent = android.app.PendingIntent.getBroadcast(
@@ -329,6 +333,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                 long nowMs2 = System.currentTimeMillis();
                 if (nowMs2 - lastGeneralAttempt < 60 * 1000L) {
                     Log.d(TAG, "General thikr fired too close to last one, skipping duplicate");
+                    com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "اتخطى: منبه قريب جدًا من اللي قبله (أقل من دقيقة)");
                     if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
                     return;
                 }
