@@ -208,7 +208,10 @@ public class MyAlarmsManager {
         if (RemindmeThroughTheDay) {
             long storedNextTime = sharedPrefs.getLong("next_general_thikr_scheduled_time", 0);
             String storedInterval = sharedPrefs.getString("next_general_thikr_scheduled_interval", "");
-            boolean intervalChanged = !RandomReminderInterval.equals(storedInterval);
+            // البصمة = الفاصل + إعدادات وقت عدم التذكير. أي تغيير فيهم لازم يعيد حساب الميعاد المخزّن
+            String scheduleSignature = RandomReminderInterval + "|" + sharedPrefs.getBoolean("quiet_time_choice", true)
+                    + "|" + sharedPrefs.getString("quiet_time_start", "22:00") + "|" + sharedPrefs.getString("quiet_time_end", "22:00");
+            boolean intervalChanged = !scheduleSignature.equals(storedInterval);
 
             if (storedNextTime > now.getTimeInMillis() && !intervalChanged) {
                 Log.d("MyAlarmsManager", "General thikr already scheduled, skipping reschedule");
@@ -251,7 +254,7 @@ public class MyAlarmsManager {
                 this.setAlarm(calendar1, pendingIntentGeneral);
                 sharedPrefs.edit()
                         .putLong("next_general_thikr_scheduled_time", calendar1.getTimeInMillis())
-                        .putString("next_general_thikr_scheduled_interval", RandomReminderInterval)
+                        .putString("next_general_thikr_scheduled_interval", scheduleSignature)
                         .apply();
             }
         } else {
