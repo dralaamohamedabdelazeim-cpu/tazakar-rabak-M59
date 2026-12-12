@@ -464,7 +464,10 @@
     android:showWhenLocked="true"
     android:turnScreenOn="true"
     android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <activity
+        <activity android:name="com.alaaeltaweel.thikrallah.Utilities.ThikrLogActivity"
+        android:exported="false"
+        android:theme="@android:style/Theme.DeviceDefault" />
+    <activity
         android:name="com.alaaeltaweel.thikrallah.Utilities.CrashReportActivity"
         android:process=":crash"
         android:exported="false"
