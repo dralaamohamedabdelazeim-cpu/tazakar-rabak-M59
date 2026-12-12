@@ -24,6 +24,11 @@
             android:defaultValue="100"
             android:key="volume"
             android:title="@string/volume_level"/>
+        <Preference
+            android:key="thikr_debug_open"
+            android:persistent="false"
+            android:title="تشخيص الأذكار العامة"
+            android:summary="اضغط لعرض سبب عدم تشغيل الذكر وشاركه معانا" />
     </PreferenceCategory>
 
     <PreferenceCategory
