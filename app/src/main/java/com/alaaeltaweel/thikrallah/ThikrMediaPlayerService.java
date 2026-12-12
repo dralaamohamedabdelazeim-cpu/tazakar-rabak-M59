@@ -2429,6 +2429,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
         if (!this.isUserAction && isCallActive()) {
             if (isNonAthanType()) {
                 Timber.d("call in progress - not starting non-athan playback");
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(), "المشغّل: مارضيش يشتغل (مكالمة)");
                 stopBecauseOfCall();
                 return;
             }
@@ -2442,6 +2443,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
         int ret = requestAudioFocus();
 
         Timber.d("request audio focus return code is %s", ret);
+        com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(), "المشغّل: نتيجة طلب التركيز=" + ret + " نوع=" + getThikrType());
 
         if (mayPlay(ret)) {
 
@@ -2472,6 +2474,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
             player.start();
 
             Timber.d("player started");
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(), "المشغّل: الصوت بدأ فعلاً");
             }
 
             this.updateActions();
@@ -2479,6 +2482,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
         } else {
 
             Log.d(TAG, "audio focused request denied");
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(), "المشغّل: التركيز مرفوض، الصوت ماشتغلش");
 
         }
 
