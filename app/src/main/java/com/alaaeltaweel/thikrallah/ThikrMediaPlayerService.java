@@ -754,6 +754,33 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
     Intent callingintent;
 
+    /**
+     * أندرويد بيلزم كل startForegroundService() يتبعه startForeground() في الخدمة، حتى لو الطلب هيتخطى
+     * (تكرار، شغّال أصلًا، مكالمة، صامت). من غير كده بيحصل RemoteServiceException وبيقفل التطبيق كله.
+     */
+    private void satisfyForegroundRequirement() {
+        try {
+            initNotification();
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            String fallbackChannel = "ThikrMediaPlayerService_v3";
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    nm.createNotificationChannel(new NotificationChannel(fallbackChannel,
+                            getResources().getString(R.string.remember_notification), NotificationManager.IMPORTANCE_LOW));
+                }
+            }
+            startForeground(NOTIFICATION_ID, new NotificationCompat.Builder(this, fallbackChannel)
+                    .setSmallIcon(R.drawable.ic_launcher)
+                    .setContentTitle(getString(R.string.my_app_name))
+                    .build());
+        } catch (Throwable ignored) {
+        }
+    }
+
 
 
     @Override
@@ -830,6 +857,8 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
 
 
+        // ✅ لازم نستدعي startForeground قبل أي خروج مبكر تحت (حماية التكرار / شغّال أصلًا)
+        satisfyForegroundRequirement();
         if (intent.getExtras().getString("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_DAY_THIKR).equalsIgnoreCase(MainActivity.DATA_TYPE_GENERAL_THIKR) && this.isPlaying()) {
 
             this.updateAllAlarms();
