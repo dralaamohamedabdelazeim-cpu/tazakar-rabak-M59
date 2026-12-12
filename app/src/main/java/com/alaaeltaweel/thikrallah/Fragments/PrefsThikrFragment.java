@@ -229,6 +229,8 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 
 	/** ملخص قصير لإعدادات القسم (مفعّل/متوقف + أول قيمتين) يظهر تحت عنوانه وهو مقفول */
 	private String buildAccordionSummary(PreferenceCategory cat, Preference header) {
+		// الملخص بيتحسب من القيم المحفوظة فعليًا (SharedPreferences) مش من نسخة الشاشة القديمة في الذاكرة
+		SharedPreferences sp = getPreferenceManager().getSharedPreferences();
 		StringBuilder sb = new StringBuilder();
 		int parts = 0;
 		boolean first = true;
@@ -236,14 +238,29 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 			Preference c = cat.getPreference(j);
 			if (c == header) continue;
 			String part = null;
-			if (c instanceof TwoStatePreference) {
-				if (first) part = ((TwoStatePreference) c).isChecked() ? "مفعّل" : "متوقف";
-			} else if (c instanceof ListPreference) {
-				CharSequence en = ((ListPreference) c).getEntry();
-				if (en != null) part = en.toString();
-			} else if (c instanceof TimePreference) {
-				CharSequence sm = c.getSummary();
-				if (sm != null) part = sm.toString();
+			String key = c.getKey();
+			try {
+				if (c instanceof TwoStatePreference) {
+					if (first) {
+						boolean checked = key != null ? sp.getBoolean(key, ((TwoStatePreference) c).isChecked()) : ((TwoStatePreference) c).isChecked();
+						part = checked ? "مفعّل" : "متوقف";
+					}
+				} else if (c instanceof ListPreference) {
+					ListPreference lp = (ListPreference) c;
+					String v = key != null ? sp.getString(key, lp.getValue()) : lp.getValue();
+					int idx = lp.findIndexOfValue(v);
+					CharSequence en = (idx >= 0 && lp.getEntries() != null) ? lp.getEntries()[idx] : lp.getEntry();
+					if (en != null) part = en.toString();
+				} else if (c instanceof TimePreference) {
+					if (key != null && sp.getString(key, null) != null) {
+						part = formatTime12(sp.getString(key, "00:00"));
+					} else {
+						CharSequence sm = c.getSummary();
+						if (sm != null) part = sm.toString();
+					}
+				}
+			} catch (Exception e) {
+				Log.d("PrefsThikr", "summary part failed for " + key + ": " + e.getMessage());
 			}
 			first = false;
 			if (part != null && part.length() > 0) {
@@ -253,6 +270,16 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 			}
 		}
 		return sb.toString();
+	}
+
+	/** تنسيق الوقت 12 ساعة. الأصل كان بيكتب 12:00 الضهر "AM" بالغلط */
+	private static String formatTime12(String time) {
+		int hour24 = TimePreference.getHour(time);
+		int minutes = TimePreference.getMinute(time);
+		String ampm = hour24 >= 12 ? "PM" : "AM";
+		int h = hour24 % 12;
+		if (h == 0) h = 12;
+		return String.format(java.util.Locale.ENGLISH, "%02d:%02d %s", h, minutes, ampm);
 	}
 
 	@Override
@@ -289,29 +316,7 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 		if (pref instanceof TimePreference) {
 			Timber.tag("prefs").d("pref is instance of TimePreference");
 			String time = sharedPreferences.getString(pref.getKey(), "00:00");
-			String AMPM = "AM";
-			int hour = TimePreference.getHour(time);
-			if (hour > 12) {
-				hour = hour - 12;
-				AMPM = "PM";
-			}
-			if (hour == 0) {
-				hour = 12;
-			}
-			String hourString = "";
-			if (hour<10){
-				hourString="0"+hour;
-			}else{
-				hourString=""+hour;
-			}
-			int minutes=TimePreference.getMinute(time);
-			String minutesString="";
-			if (minutes<10){
-				minutesString="0"+minutes;
-			}else{
-				minutesString=""+minutes;
-			}
-			pref.setSummary(hourString+":"+minutesString+" "+AMPM);
+			pref.setSummary(formatTime12(time));
 		}
 	}
 	private void initSummary(PreferenceScreen p) {
