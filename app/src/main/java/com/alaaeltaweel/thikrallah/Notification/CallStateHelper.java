@@ -14,16 +14,33 @@ public class CallStateHelper {
         return isInCall(ctx, includeVoip, false);
     }
 
+    private static volatile long lastLogMs = 0;
+
+    private static void logWhy(Context ctx, String why) {
+        // سطر واحد كل دقيقة بالكتير في سجل التطبيق، عشان نعرف ليه الصوت اتأجل
+        long now = System.currentTimeMillis();
+        if (now - lastLogMs < 60000) return;
+        lastLogMs = now;
+        com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(ctx, "اتعتبرت مكالمة: " + why);
+    }
+
     /**
-     * مكالمة حقيقية: تليفون عادي، أو مكالمة إنترنت صوتها شغال فعلاً (نوع الصوت VOICE_COMMUNICATION).
-     * مبنعتمدش على وضع الصوت IN_COMMUNICATION لوحده لأن بعض التطبيقات (زي تيك توك) ممكن تخليه كده
-     * من غير مكالمة. على أندرويد أقدم من 8 مفيش طريقة تانية فبنرجع لفحص الوضع.
+     * مكالمة حقيقية:
+     * 1) تليفون عادي أو رنين: (وضع IN_CALL / RINGTONE أو حالة TelephonyManager).
+     * 2) مكالمة إنترنت (واتساب وغيره): لازم الشرطين مع بعض: وضع الصوت IN_COMMUNICATION
+     *    + في صوت مكالمات (VOICE_COMMUNICATION) شغال فعلاً (أندرويد 8+).
+     * فحص الصوت الشغال لوحده مش كفاية: أي تطبيق ممكن يسيب مشغّل بالنوع ده في الخلفية،
+     * وده كان بيخلي الأذان والأذكار يتأجلوا أو يتكتموا من غير مكالمة.
      */
     public static boolean isRealCall(Context ctx) {
         try {
-            if (isInCall(ctx, false, false)) return true;   // مكالمة تليفون / رنين
+            if (isInCall(ctx, false, false)) {   // مكالمة تليفون / رنين
+                logWhy(ctx, "تليفون (وضع الصوت أو حالة الاتصال)");
+                return true;
+            }
             android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return false;
+            if (am.getMode() != android.media.AudioManager.MODE_IN_COMMUNICATION) return false;
             if (android.os.Build.VERSION.SDK_INT >= 26) {
                 java.util.List<android.media.AudioPlaybackConfiguration> configs = am.getActivePlaybackConfigurations();
                 if (configs != null) {
@@ -33,13 +50,15 @@ public class CallStateHelper {
                         int u = a.getUsage();
                         if (u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION
                                 || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING) {
+                            logWhy(ctx, "مكالمة إنترنت (IN_COMMUNICATION + صوت مكالمات شغال)");
                             return true;
                         }
                     }
                 }
-                return false;
+                return false;   // وضع IN_COMMUNICATION من غير صوت مكالمات = تطبيق زي تيك توك، مش مكالمة
             }
-            return am.getMode() == android.media.AudioManager.MODE_IN_COMMUNICATION;
+            logWhy(ctx, "مكالمة إنترنت (IN_COMMUNICATION)");
+            return true;   // أندرويد أقدم من 8: مفيش طريقة تانية
         } catch (Exception e) {
             return false;
         }
