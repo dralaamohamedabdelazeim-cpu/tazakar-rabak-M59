@@ -683,7 +683,11 @@ private PhoneStateListener phoneStateListener;
                 vibrate();
 
             } else {
-                if (reminderType != 1 && !isInCall()) {
+                // تجربة الأذان من الإعدادات (أو أي أمر من المستخدم) مايتأجلش بسبب فحص المكالمات أبدًا
+                boolean athanIsTest = data.getBoolean("isUserAction", false);
+                boolean athanInCall = !athanIsTest && isInCall();
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "أذان: نوع التذكير=" + reminderType + " | تجربة=" + athanIsTest + " | مكالمة=" + athanInCall + " | رنين=" + am.getRingerMode());
+                if (reminderType != 1 && !athanInCall) {
                     //starting audioservice
                     sharedPrefs.edit().putString("com.alaaeltaweel.thikrallah.datatype", thikrType).apply();
                     data.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_PLAY);

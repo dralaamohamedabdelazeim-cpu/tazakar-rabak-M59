@@ -35,7 +35,14 @@ public class CallStateHelper {
     public static boolean isRealCall(Context ctx) {
         try {
             if (isInCall(ctx, false, false)) {   // مكالمة تليفون / رنين
-                logWhy(ctx, "تليفون (وضع الصوت أو حالة الاتصال)");
+                String detail = "";
+                try {
+                    android.media.AudioManager am0 = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    if (am0 != null) detail += "وضع الصوت=" + am0.getMode() + " ";
+                    TelephonyManager tm0 = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
+                    if (tm0 != null) detail += "حالة الاتصال=" + tm0.getCallState();
+                } catch (Exception ignored) { }
+                logWhy(ctx, "تليفون (" + detail.trim() + ")");
                 return true;
             }
             android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
