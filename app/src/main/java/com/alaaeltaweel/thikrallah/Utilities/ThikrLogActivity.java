@@ -70,7 +70,30 @@ public class ThikrLogActivity extends Activity {
         } catch (Throwable t) {
             sb.append("\n(تعذّر قراءة بعض الحالات: ").append(t).append(")\n");
         }
-        sb.append("\n(النسخة الخفيفة: بتعرض الحالة بس، من غير سجل الخطوات)\n");
+        // --- فحص المكالمات والأصوات الشغالة دلوقتي (عشان نعرف لو الأذان/الأذكار بيتأجلوا بسبب فحص المكالمة) ---
+        try {
+            sb.append("\n--- فحص المكالمات الآن ---\n");
+            sb.append("نتيجة isRealCall: ").append(com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isRealCall(this)).append("\n");
+            sb.append("نتيجة الفحص القديم (وضع الصوت فقط): ").append(com.alaaeltaweel.thikrallah.Notification.CallStateHelper.isInCall(this, true)).append("\n");
+            if (Build.VERSION.SDK_INT >= 26) {
+                AudioManager am2 = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                java.util.List<android.media.AudioPlaybackConfiguration> cfgs = am2 != null ? am2.getActivePlaybackConfigurations() : null;
+                sb.append("عدد المشغّلات الشغالة: ").append(cfgs == null ? 0 : cfgs.size()).append("\n");
+                if (cfgs != null) {
+                    for (android.media.AudioPlaybackConfiguration c : cfgs) {
+                        android.media.AudioAttributes a = c.getAudioAttributes();
+                        sb.append(" - usage=").append(a == null ? "null" : a.getUsage()).append(" (2 = مكالمة إنترنت، 3 = إشارة مكالمة)\n");
+                    }
+                }
+            }
+            String steps = ThikrDebugLog.read(this);
+            if (steps != null && steps.length() > 0) {
+                sb.append("\n--- سجل الخطوات ---\n").append(steps).append("\n");
+            }
+        } catch (Throwable t) {
+            sb.append("\n(تعذّر فحص المكالمات: ").append(t).append(")\n");
+        }
+        sb.append("\n(نهاية التشخيص)\n");
         return sb.toString();
     }
 
