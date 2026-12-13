@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -103,11 +105,42 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
 
+      - name: Rename APK
+        run: |
+          mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Tazakar-Rabak-v${{ github.run_number }}.apk"
+
+      - name: Build release notes
+        run: |
+          PREV=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          {
+            echo "## التغييرات في هذا الإصدار"
+            echo
+            if [ -n "$PREV" ]; then
+              git log "$PREV"..HEAD --no-merges --pretty=format:"- %s (%h)"
+            else
+              git log -20 --no-merges --pretty=format:"- %s (%h)"
+            fi
+            echo
+            echo
+            echo "## الملفات التي تغيّرت"
+            echo
+            if [ -n "$PREV" ]; then
+              git diff --name-only "$PREV"..HEAD | head -40 | sed 's/^/- /'
+            else
+              echo "- (أول إصدار مسجّل)"
+            fi
+            echo
+            echo "---"
+            echo "الإصدار السابق: ${PREV:-لا يوجد}"
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+
       - name: Create Release and Upload APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: "محمد عبد العظيم اذكر ربك - إصدار ${{ github.run_number }}"
+          body_path: RELEASE_NOTES.md
           files: app/build/outputs/apk/release/*.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
