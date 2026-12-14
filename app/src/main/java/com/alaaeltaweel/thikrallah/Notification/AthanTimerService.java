@@ -369,6 +369,8 @@ public class AthanTimerService extends Service {
 			if (lastFired == 0) return;
 
 			long nowMs = System.currentTimeMillis();
+	    	long storedNext = sharedPrefs.getLong("next_general_thikr_scheduled_time", 0);
+            if (storedNext > nowMs) return;
 			long intervalMs = intervalMinutes * 60 * 1000L;
 			long graceMs = 5 * 60 * 1000L;
 
