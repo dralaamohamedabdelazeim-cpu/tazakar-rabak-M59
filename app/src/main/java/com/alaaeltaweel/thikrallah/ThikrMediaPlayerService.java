@@ -206,6 +206,41 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     // (زي واتساب) ياخد ويسيب التركيز من غير أي علاقة بتشغيلنا - في الحالة دي متعملش حاجة
     private volatile int lastFocusRequestResult = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
 
+    private volatile boolean cancelledByFocus = false;
+
+    /**
+     * لو ذكر عام تلقائي ما خدش التركيز الصوتي (تطبيق تاني زي إنستا شغّال صوت): بنلغيه بنضافة
+     * بدل ما نسيب الإشعار معلّق ونستنى، وبعدين الذكر يطلع فجأة متأخر بعد ما تقفل الفيديو.
+     */
+    private void cancelGeneralThikrIfFocusDenied(int focusResult) {
+        try {
+            if (this.isUserAction || getThikrType() == null
+                    || !getThikrType().equalsIgnoreCase(MainActivity.DATA_TYPE_GENERAL_THIKR)) {
+                return;
+            }
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(),
+                    "المشغّل: الذكر العام اتلغى بنضافة (رقم التركيز=" + focusResult + ")");
+            cancelledByFocus = true;
+            lastFocusRequestResult = AudioManager.AUDIOFOCUS_REQUEST_FAILED;
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    if (mFocusRequest != null) am.abandonAudioFocusRequest(mFocusRequest);
+                } else {
+                    am.abandonAudioFocus(this);
+                }
+            } catch (Exception ignored) {
+            }
+            resetPlayer();
+            stopForeground(true);
+            if (mediaSession != null) {
+                try { mediaSession.setActive(false); } catch (Exception ignored) { }
+            }
+            stopSelf();
+        } catch (Exception e) {
+            Timber.e(e, "cancelGeneralThikrIfFocusDenied failed");
+        }
+    }
+
     // ✅ لازم نحتفظ بنفس كائن الطلب ده عشان نقدر نلغي التركيز الصوتي بيه صح بعد كده -
     // إلغاء التركيز بطريقة قديمة مش مرتبطة بنفس الطلب ده كان بيخلي الأندرويد مايرجّعش
     // التركيز فعليًا للتطبيق التاني (زي انستا)، فصوته كان فاضل مكتوم من غير رجوع
@@ -687,6 +722,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     @SuppressLint("RestrictedApi")
 
     private void updateActions() {
+        if (cancelledByFocus) return;
 
         if (notificationBuilder != null) {
 
@@ -858,6 +894,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
 
         // ✅ لازم نستدعي startForeground قبل أي خروج مبكر تحت (حماية التكرار / شغّال أصلًا)
+        cancelledByFocus = false;
         satisfyForegroundRequirement();
         if (intent.getExtras().getString("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_DAY_THIKR).equalsIgnoreCase(MainActivity.DATA_TYPE_GENERAL_THIKR) && this.isPlaying()) {
 
@@ -1477,6 +1514,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
                 } else {
 
                     Timber.d("audio focus request denied.");
+                    cancelGeneralThikrIfFocusDenied(ret);
 
                 }
 
@@ -1696,16 +1734,30 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
     /** الأذان بيشتغل حتى لو التركيز اتأخر أو اترفض (الأولوية ليه)، وباقي الأصوات لازم التركيز يتمنح */
     private boolean mayPlay(int focusResult) {
-        return focusResult == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-                || (getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN));
+        if (focusResult == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return true;
+        String type = getThikrType();
+        if (type != null && type.contains(MainActivity.DATA_TYPE_ATHAN)) return true;
+        // الذكر العام التلقائي ياخد الأولوية: يشتغل حتى لو النظام رفض أو أجّل التركيز الصوتي،
+        // إلا لو الأذان أو الإقامة أو "اقتربت الصلاة" شغالين فعلاً (دول ليهم الأولوية عليه)
+        return type != null && type.equalsIgnoreCase(MainActivity.DATA_TYPE_GENERAL_THIKR)
+                && !this.isUserAction && !shouldYieldToPrayerSound();
     }
 
     /** الأذكار تستنى لو الأذان أو اقتربت الصلاة أو الإقامة شغالين (إلا لو المستخدم هو اللي دوس تشغيل) */
     private boolean shouldYieldToPrayerSound() {
         if (this.isUserAction) return false;
         if (getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN)) return false;
-        return isAthanSoundActive
+        // لو علامة "الأذان شغال" مرفوعة بس مفيش صوت شغال فعلاً عندنا، يبقى العلامة عالقة من أذان قديم، نصفّرها
+        if (isAthanSoundActive && !isPlaying()) {
+            isAthanSoundActive = false;
+        }
+        boolean yield = isAthanSoundActive
                 || com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.reminderSoundActive;
+        if (yield) {
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(),
+                    "المشغّل: الذكر العام استنّى لأن الأذان أو الإقامة أو اقتربت الصلاة شغالين");
+        }
+        return yield;
     }
 
     private int requestAudioFocus() {
