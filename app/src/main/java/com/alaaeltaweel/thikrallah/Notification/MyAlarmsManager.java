@@ -221,6 +221,34 @@ public class MyAlarmsManager {
                 Calendar calendar1 = Calendar.getInstance();
              calendar1.setTime(dat);
              calendar1.add(Calendar.MINUTE, Integer.parseInt(RandomReminderInterval));
+
+                // ✅ نثبّت الميعاد على الجدول الأصلي: الميعاد الجاي = الميعاد المخزّن + الفاصل،
+                // مش وقت التشغيل الفعلي. كده تأخير النظام لمنبه واحد مايزحزحش كل اللي بعده،
+                // والمنبه اللي ضاع بيتخطى لأقرب ميعاد جاي في نفس الجدول
+                String anchorInfo = "من الوقت الحالي";
+                try {
+                    long intervalMs = Long.parseLong(RandomReminderInterval) * 60_000L;
+                    long nowMs = dat.getTime();
+                    long late = nowMs - storedNextTime;
+                    if (!intervalChanged && storedNextTime > 0 && intervalMs > 0
+                            && late >= 0 && late <= 6 * 60 * 60 * 1000L) {
+                        long next = storedNextTime + ((late / intervalMs) + 1) * intervalMs;
+                        // لو الميعاد الجاي قريب جدًا من الذكر اللي لسه شغّال، نعدّيه لللي بعده
+                        if (next - nowMs < intervalMs / 2) next += intervalMs;
+                        calendar1.setTimeInMillis(next);
+                        anchorInfo = "على الجدول الأصلي (الميعاد المخزّن فات بـ " + (late / 1000) + " ثانية)";
+                    }
+                } catch (Exception ignored) { }
+                String callerInfo = "";
+                try {
+                    for (StackTraceElement el : new Throwable().getStackTrace()) {
+                        if (!el.getClassName().endsWith("MyAlarmsManager")) {
+                            callerInfo = el.getClassName().substring(el.getClassName().lastIndexOf('.') + 1) + "." + el.getMethodName();
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) { }
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "جدولة: إعادة حساب الذكر العام " + anchorInfo + "، المنادي: " + callerInfo);
             
                 // ✅ لو دلوقتي (وقت الحساب نفسه) واقع جوه فترة الراحة، اقفز لآخرها فورًا
                 boolean quietTimeChoice = sharedPrefs.getBoolean("quiet_time_choice", true);
