@@ -47,28 +47,91 @@ public class CallStateHelper {
             }
             android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (am == null) return false;
-            if (am.getMode() != android.media.AudioManager.MODE_IN_COMMUNICATION) return false;
+            boolean inComm = am.getMode() == android.media.AudioManager.MODE_IN_COMMUNICATION;
             if (android.os.Build.VERSION.SDK_INT >= 26) {
-                java.util.List<android.media.AudioPlaybackConfiguration> configs = am.getActivePlaybackConfigurations();
-                if (configs != null) {
-                    for (android.media.AudioPlaybackConfiguration c : configs) {
-                        android.media.AudioAttributes a = c.getAudioAttributes();
-                        if (a == null) continue;
-                        int u = a.getUsage();
-                        if (u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION
-                                || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING) {
-                            logWhy(ctx, "مكالمة إنترنت (IN_COMMUNICATION + صوت مكالمات شغال)");
-                            return true;
-                        }
-                    }
+                boolean voipPlayback = hasVoipPlayback(am);
+                boolean voipRecording = hasVoipRecording(am);
+                // مكالمة إنترنت: (وضع IN_COMMUNICATION + صوت أو مايك مكالمات) أو (صوت ومايك مكالمات مع بعض حتى لو الوضع ما اتغيّرش)
+                if ((inComm && (voipPlayback || voipRecording)) || (voipPlayback && voipRecording)) {
+                    logWhy(ctx, "مكالمة إنترنت (وضع=" + am.getMode() + " صوت=" + voipPlayback + " مايك=" + voipRecording + ")");
+                    return true;
                 }
-                return false;   // وضع IN_COMMUNICATION من غير صوت مكالمات = تطبيق زي تيك توك، مش مكالمة
+                logSnapshot(ctx, am);
+                return false;
             }
-            logWhy(ctx, "مكالمة إنترنت (IN_COMMUNICATION)");
-            return true;   // أندرويد أقدم من 8: مفيش طريقة تانية
+            if (inComm) {
+                logWhy(ctx, "مكالمة إنترنت (IN_COMMUNICATION)");
+                return true;   // أندرويد أقدم من 8: مفيش طريقة تانية
+            }
+            return false;
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static boolean hasVoipPlayback(android.media.AudioManager am) {
+        try {
+            java.util.List<android.media.AudioPlaybackConfiguration> configs = am.getActivePlaybackConfigurations();
+            if (configs != null) {
+                for (android.media.AudioPlaybackConfiguration c : configs) {
+                    android.media.AudioAttributes a = c.getAudioAttributes();
+                    if (a == null) continue;
+                    int u = a.getUsage();
+                    if (u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION
+                            || u == android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING) return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    // مايك شغال بمصدر "مكالمات" (VOICE_COMMUNICATION) = تطبيق مكالمات بيسجل صوتك دلوقتي
+    private static boolean hasVoipRecording(android.media.AudioManager am) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 24) return false;
+            java.util.List<android.media.AudioRecordingConfiguration> rc = am.getActiveRecordingConfigurations();
+            if (rc != null) {
+                for (android.media.AudioRecordingConfiguration c : rc) {
+                    if (c.getClientAudioSource() == android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION) return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private static volatile long lastSnapMs = 0;
+
+    // تشخيص: لما الفحص يقول "مفيش مكالمة" ولسه في حاجة مشبوهة في الصوت، نسجّل الحالة عشان نعرف ليه
+    private static void logSnapshot(Context ctx, android.media.AudioManager am) {
+        try {
+            long now = System.currentTimeMillis();
+            if (now - lastSnapMs < 60000) return;
+            StringBuilder sb = new StringBuilder();
+            int mode = am.getMode();
+            sb.append("وضع=").append(mode);
+            int recCount = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 24) {
+                java.util.List<android.media.AudioRecordingConfiguration> rc = am.getActiveRecordingConfigurations();
+                if (rc != null) {
+                    recCount = rc.size();
+                    sb.append(" مايك=[");
+                    for (android.media.AudioRecordingConfiguration c : rc) sb.append(c.getClientAudioSource()).append(' ');
+                    sb.append("]");
+                }
+            }
+            java.util.List<android.media.AudioPlaybackConfiguration> pc = am.getActivePlaybackConfigurations();
+            if (pc != null) {
+                sb.append(" تشغيل=[");
+                for (android.media.AudioPlaybackConfiguration c : pc) {
+                    android.media.AudioAttributes a = c.getAudioAttributes();
+                    if (a != null) sb.append(a.getUsage()).append(' ');
+                }
+                sb.append("]");
+            }
+            if (mode == android.media.AudioManager.MODE_NORMAL && recCount == 0) return;   // مفيش حاجة مشبوهة
+            lastSnapMs = now;
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(ctx, "مفيش مكالمة بالفحص، حالة الصوت: " + sb);
+        } catch (Throwable ignored) { }
     }
 
     /**

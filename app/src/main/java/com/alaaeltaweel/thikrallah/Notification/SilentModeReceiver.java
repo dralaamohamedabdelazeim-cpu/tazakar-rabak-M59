@@ -58,6 +58,39 @@ public class SilentModeReceiver extends BroadcastReceiver {
         }
     }
 
+    private static void dbg(Context context, String msg) {
+        Log.d(TAG, msg);
+        try { com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "الصامت: " + msg); } catch (Throwable ignored) { }
+    }
+
+    private static int durationMinutes(SharedPreferences prefs) {
+        int minutes = 15;
+        try { minutes = Integer.parseInt(prefs.getString("silentModeDurationMinutes", "15")); } catch (Exception ignored) { }
+        return minutes < 1 ? 15 : minutes;
+    }
+
+    // ✅ منبه إنهاء إجباري: بيتحدد من وقت التفعيل الفعلي دايمًا، ومبيعتمدش على منبه الإنهاء الأصلي
+    private static void scheduleForcedOff(Context context, SharedPreferences prefs) {
+        long offAt = System.currentTimeMillis() + durationMinutes(prefs) * 60_000L;
+        prefs.edit().putLong(PREF_OFF_NOT_BEFORE, offAt).commit();
+        schedule(context, ACTION_SILENT_OFF, DELAYED_OFF_CODE, offAt, 0, true);
+        dbg(context, "اتجدول إنهاء إجباري الساعة " + new java.util.Date(offAt));
+    }
+
+    // ✅ شبكة أمان: لو الصامت شغال ومفيش منبه إنهاء (ريستارت/قتل التطبيق/منبه ضاع) نرجّع جدولته
+    public static void ensureEndScheduled(Context context) {
+        try {
+            SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+            if (!prefs.getBoolean(PREF_SILENT_ACTIVE_BY_APP, false)) return;
+            long notBefore = prefs.getLong(PREF_OFF_NOT_BEFORE, 0);
+            long at = Math.max(notBefore, System.currentTimeMillis() + 5_000L);
+            schedule(context, ACTION_SILENT_OFF, DELAYED_OFF_CODE, at, 0, true);
+            dbg(context, "الصامت شغال: اتأكدنا إن في منبه إنهاء الساعة " + new java.util.Date(at));
+        } catch (Exception e) {
+            Log.e(TAG, "ensureEndScheduled failed", e);
+        }
+    }
+
     private static void schedule(Context context, String action, int requestCode, long atMillis, int attempt, boolean delayedOff) {
         try {
             AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
@@ -111,6 +144,7 @@ public class SilentModeReceiver extends BroadcastReceiver {
                 // ✅ إحنا فعلنا الصمت بالفعل ولسه ما رجعناهوش - متسجلش وضع جديد فوق المسجل الأصلي
                 Log.d(TAG, "Silent mode already active by app, keeping original saved mode");
                 try { audioManager.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } catch (Exception e) { Log.e(TAG, "setRingerMode failed", e); }
+                scheduleForcedOff(context, prefs);   // ✅ نتأكد إن في إنهاء للنافذة الجديدة
                 return;
             }
             int currentMode = audioManager.getRingerMode();
@@ -126,29 +160,21 @@ public class SilentModeReceiver extends BroadcastReceiver {
                 .commit();
             try { audioManager.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } catch (Exception e) { Log.e(TAG, "setRingerMode failed", e); }
             Log.d(TAG, "Silent mode ON, previous mode was " + currentMode);
-            if (attempt > 0) {
-                // التفعيل اتأخر عن ميعاده، فنحسب مدة الصامت من وقت التفعيل الفعلي عشان تفضل زي ما ضبطتها
-                int minutes = 15;
-                try { minutes = Integer.parseInt(prefs.getString("silentModeDurationMinutes", "15")); } catch (Exception ignored) { }
-                if (minutes < 1) minutes = 15;
-                long offAt = System.currentTimeMillis() + minutes * 60_000L;
-                prefs.edit().putLong(PREF_OFF_NOT_BEFORE, offAt).commit();
-                schedule(context, ACTION_SILENT_OFF, DELAYED_OFF_CODE, offAt, 0, true);
-            } else {
-                prefs.edit().putLong(PREF_OFF_NOT_BEFORE, 0).commit();
-            }
+            dbg(context, "اشتغل (محاولة " + attempt + ")، الوضع السابق=" + currentMode);
+            // ✅ دايمًا نجدول إنهاء إجباري من وقت التفعيل الفعلي (مش بس لو التفعيل اتأخر)
+            scheduleForcedOff(context, prefs);
         } else if (ACTION_SILENT_OFF.equals(intent.getAction())) {
             // لو التفعيل اتأخر، منبه الإنهاء الأصلي بيجي بدري: نتجاهله ونسيب المنبه المتأخر هو اللي ينهي
             long notBefore = prefs.getLong(PREF_OFF_NOT_BEFORE, 0);
             boolean delayedOff = intent.getBooleanExtra(EXTRA_DELAYED_OFF, false);
             if (!delayedOff && notBefore > System.currentTimeMillis() + 3000) {
-                Log.d(TAG, "Silent OFF ignored - silent mode was delayed, waiting for the delayed OFF alarm");
+                dbg(context, "تجاهلنا الإنهاء الأصلي، مستنيين الإنهاء الإجباري");
                 return;
             }
             prefs.edit().putLong(PREF_OFF_NOT_BEFORE, 0).commit();
             // ✅ لو إحنا مش اللي فعّلنا الصمت (منبه إنهاء زيادة أو متأخر)، متغيرش وضع الرنين بوضع قديم
             if (!prefs.getBoolean(PREF_SILENT_ACTIVE_BY_APP, false)) {
-                Log.d(TAG, "Silent OFF ignored - silent mode was not active by app");
+                dbg(context, "طلب إنهاء اتجاهل: الصامت مكنش شغال من التطبيق");
                 return;
             }
             int previousMode = prefs.getInt(PREF_PREVIOUS_RINGER_MODE, AudioManager.RINGER_MODE_NORMAL);
@@ -160,7 +186,7 @@ public class SilentModeReceiver extends BroadcastReceiver {
                 Log.e(TAG, "setRingerMode failed", e);
             }
             prefs.edit().putBoolean(PREF_SILENT_ACTIVE_BY_APP, false).commit();
-            Log.d(TAG, "Silent mode OFF, restored mode " + previousMode);
+            dbg(context, "اتنهى، رجّعنا الوضع " + previousMode);
         }
         // ✅ اتشال فرع STOP_SOUND: كان بيخلي صوت المنبه (ALARM) صفر بشكل دائم أول ما المستخدم يضغط
         // على إشعار اقتربت الصلاة/الإقامة، وبعدها كل التنبيهات اللي بتشتغل على صوت المنبه تبقى صامتة.

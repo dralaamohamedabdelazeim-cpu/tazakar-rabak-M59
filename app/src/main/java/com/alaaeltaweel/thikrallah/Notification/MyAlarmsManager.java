@@ -765,6 +765,8 @@ if (isAthanReminder && isSilentModeEnabled) {
         SilentModeReceiver.cancelExtraAlarms(context);
     }
 }
+// ✅ شبكة أمان: لو الصامت شغال ومنبه الإنهاء ضاع، نرجّع جدولته
+SilentModeReceiver.ensureEndScheduled(context);
         // ✅ الإقامة
         boolean isIqamaEnabled = sharedPrefs.getBoolean("isIqamaReminder_" + prayerName, false);
         int iqamaSound = sharedPrefs.getInt("iqamaSoundChoice_" + prayerName, 1);
