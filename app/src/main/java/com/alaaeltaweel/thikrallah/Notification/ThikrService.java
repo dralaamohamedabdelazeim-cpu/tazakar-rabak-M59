@@ -268,7 +268,17 @@ private PhoneStateListener phoneStateListener;
                     }
                 }
                 if (consumed) {
-                    sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).apply();
+                    sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).putInt("thikr_unconsumed_streak", 0).apply();
+                } else if (!isQuietTime && !pendingThikrAfterCall && !DuaPlayerHelper.isDuaPlaying()) {
+                    // الذكر ده ما اتعرضش ومش بسبب وقت راحة/مكالمة/دعاء شغال: غالبًا مش قابل للعرض بالإعدادات الحالية
+                    // (مثلًا ذكر نصي من غير ملف صوت وإنت على "صوت فقط"). بعد 3 محاولات ورا بعض نعدّيه عشان ما يعلّقش الباقي
+                    int streak = sharedPrefs.getInt("thikr_unconsumed_streak", 0) + 1;
+                    if (streak >= 3) {
+                        sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).putInt("thikr_unconsumed_streak", 0).apply();
+                        com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "الذكر ده مش قابل للعرض بالإعدادات الحالية، هنعدّيه للّي بعده");
+                    } else {
+                        sharedPrefs.edit().putInt("thikr_unconsumed_streak", streak).apply();
+                    }
                 }
             } catch (Exception e) {
                 Log.d(TAG, "Error while processing general thikr, will still reschedule next occurrence: " + e.getMessage());
@@ -1229,7 +1239,7 @@ private PhoneStateListener phoneStateListener;
 
     /**
      * الأذان أو "اقتربت الصلاة" أو الإقامة شغالين دلوقتي؟
-     * لو العلم فضل true أكتر من 7 دقايق بنعتبره عالق بالغلط ونكمل، عشان الأذكار ماتقفش للأبد.
+     * لو العلم فضل true أكتر من 6 دقايق بنعتبره عالق بالغلط ونكمل، عشان الأذكار ماتقفش للأبد.
      */
     private boolean isPrayerSoundBusy() {
         boolean flag = ThikrMediaPlayerService.isAthanSoundActive
@@ -1240,7 +1250,7 @@ private PhoneStateListener phoneStateListener;
             return false;
         }
         if (prayerBusyFirstSeenAt == 0) prayerBusyFirstSeenAt = now;
-        return now - prayerBusyFirstSeenAt < 7 * 60 * 1000;
+        return now - prayerBusyFirstSeenAt < 6 * 60 * 1000;
     }
 
 	private boolean isTimeNowQuietTime() {
