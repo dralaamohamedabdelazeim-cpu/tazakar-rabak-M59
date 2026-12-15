@@ -218,6 +218,12 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
                     || !getThikrType().equalsIgnoreCase(MainActivity.DATA_TYPE_GENERAL_THIKR)) {
                 return;
             }
+            if (isAthanSoundActive) {
+                // الأذان شغّال أو بيبدأ في نفس الخدمة: ما نلمسش المشغّل ولا نقفل الخدمة، الذكر العام بس يتخطى
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(),
+                        "المشغّل: الذكر العام اتخطى والأذان شغّال، ما لمستش الصوت");
+                return;
+            }
             com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(),
                     "المشغّل: الذكر العام اتلغى بنضافة (رقم التركيز=" + focusResult + ")");
             cancelledByFocus = true;
@@ -285,6 +291,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     // ✅ true طول ما صوت الأذان شغال فعليًا دلوقتي - عشان أي مصدر تاني (زي شاشة الأذان)
     // يتأكد من الحالة الحقيقية بدل ما يعتمد على نافذة وقت ثابتة ممكن تفشل لو النظام أخّر فتح الشاشة
     public static volatile boolean isAthanSoundActive = false;
+    private static volatile long athanActiveSince = 0;
 
     private boolean isUserAction = true;
     // ✅ بيحفظ هل التشغيل الحالي كان "تجربة صوت يدوية من الإعدادات" ولا "أذان/ذكر حقيقي" -
@@ -1334,6 +1341,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
             // ✅ الأذان بقى شغال فعليًا دلوقتي - أي مصدر تاني (زي الشاشة) يقدر يتأكد من الحالة دي
             isAthanSoundActive = true;
+            athanActiveSince = System.currentTimeMillis();
 
             // ✅ أذان جديد فعلي بيبدأ - نسمح للدعاء بعده يشتغل تاني (نصفّر القفل القديم لو فاضل من أذان قبل كده)
             com.alaaeltaweel.thikrallah.Notification.DuaPlayerHelper.resetGuardForNewAthan();
@@ -1747,11 +1755,11 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
     private boolean shouldYieldToPrayerSound() {
         if (this.isUserAction) return false;
         if (getThikrType() != null && getThikrType().contains(MainActivity.DATA_TYPE_ATHAN)) return false;
-        // لو علامة "الأذان شغال" مرفوعة بس مفيش صوت شغال فعلاً عندنا، يبقى العلامة عالقة من أذان قديم، نصفّرها
-        if (isAthanSoundActive && !isPlaying()) {
-            isAthanSoundActive = false;
-        }
-        boolean yield = isAthanSoundActive
+        // الأذان يعتبر شغّال بس لو فعلاً بيشتغل، أو لسه بادئ من أقل من 10 ثواني (فترة التحضير).
+        // لو العلامة مرفوعة من غير كده يبقى عالقة من أذان قديم، فمانستناهاش (ومن غير ما نعدّلها)
+        boolean athanBusy = isAthanSoundActive
+                && (isPlaying() || (System.currentTimeMillis() - athanActiveSince) < 10000);
+        boolean yield = athanBusy
                 || com.alaaeltaweel.thikrallah.Notification.PrayerReminderSoundService.reminderSoundActive;
         if (yield) {
             com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(getApplicationContext(),
