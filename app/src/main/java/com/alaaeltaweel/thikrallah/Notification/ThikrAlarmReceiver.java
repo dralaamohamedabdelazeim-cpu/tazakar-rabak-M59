@@ -50,6 +50,40 @@ public class ThikrAlarmReceiver extends BroadcastReceiver {
     String TAG = "ThikrAlarmReceiver";
 
 
+    // تشخيص فقط (مش بيغيّر أي سلوك): لو منبه الذكر العام وصل متأخر أكتر من دقيقة، نسجّل حالة الهاتف وقتها
+    private static void logLateGeneralState(Context context) {
+        try {
+            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
+            long scheduled = sp.getLong("next_general_thikr_scheduled_time", 0);
+            long late = System.currentTimeMillis() - scheduled;
+            if (scheduled <= 0 || late < 60_000L) return;
+            StringBuilder sb = new StringBuilder();
+            sb.append("اتأخر ").append(late / 1000).append(" ثانية | ");
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                sb.append("الشاشة=").append(pm.isInteractive() ? "مفتوحة" : "مقفولة");
+                sb.append(" توفير=").append(pm.isPowerSaveMode());
+                if (Build.VERSION.SDK_INT >= 23) {
+                    sb.append(" نوم عميق=").append(pm.isDeviceIdleMode());
+                    sb.append(" مستثنى بطارية=").append(pm.isIgnoringBatteryOptimizations(context.getPackageName()));
+                }
+            }
+            Intent b = context.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b != null) sb.append(" شاحن=").append(b.getIntExtra("plugged", 0) > 0);
+            if (Build.VERSION.SDK_INT >= 28) {
+                android.app.usage.UsageStatsManager um = (android.app.usage.UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
+                if (um != null) sb.append(" فئة التطبيق=").append(um.getAppStandbyBucket()).append(" (10 نشط،20 مجموعة،30 متكرر،40 نادر،45 مقيّد)");
+                android.app.ActivityManager amgr = (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+                if (amgr != null) sb.append(" مقيّد بالخلفية=").append(amgr.isBackgroundRestricted());
+            }
+            if (Build.VERSION.SDK_INT >= 24) {
+                long ageMs = android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime();
+                sb.append(" عمر العملية=").append(ageMs / 1000).append(" ثانية");
+            }
+            com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "تأخير الذكر العام: " + sb);
+        } catch (Throwable ignored) { }
+    }
+
     @Override
      public void onReceive(Context context, Intent intent) {
 
@@ -112,6 +146,9 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
         String dataType = data.getString("com.alaaeltaweel.thikrallah.datatype");
         if (dataType != null && (MainActivity.DATA_TYPE_GENERAL_THIKR.equals(dataType) || dataType.contains(MainActivity.DATA_TYPE_ATHAN))) {
             com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "وصل منبه: " + dataType);
+            if (MainActivity.DATA_TYPE_GENERAL_THIKR.equals(dataType)) {
+                logLateGeneralState(context);   // تشخيص فقط: بيسجل حالة الهاتف لو المنبه وصل متأخر
+            }
         }
 
         // ✅ تنبيه قبل الصلاة بـ 15 دقيقة
