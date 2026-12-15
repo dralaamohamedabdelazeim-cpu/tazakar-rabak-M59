@@ -1239,7 +1239,7 @@ private PhoneStateListener phoneStateListener;
 
     /**
      * الأذان أو "اقتربت الصلاة" أو الإقامة شغالين دلوقتي؟
-     * لو العلم فضل true أكتر من 6 دقايق بنعتبره عالق بالغلط ونكمل، عشان الأذكار ماتقفش للأبد.
+     * لو العلم فضل true أكتر من 7 دقايق بنعتبره عالق بالغلط ونكمل، عشان الأذكار ماتقفش للأبد.
      */
     private boolean isPrayerSoundBusy() {
         boolean flag = ThikrMediaPlayerService.isAthanSoundActive
@@ -1250,7 +1250,7 @@ private PhoneStateListener phoneStateListener;
             return false;
         }
         if (prayerBusyFirstSeenAt == 0) prayerBusyFirstSeenAt = now;
-        return now - prayerBusyFirstSeenAt < 6 * 60 * 1000;
+        return now - prayerBusyFirstSeenAt < 7 * 60 * 1000;
     }
 
 	private boolean isTimeNowQuietTime() {
