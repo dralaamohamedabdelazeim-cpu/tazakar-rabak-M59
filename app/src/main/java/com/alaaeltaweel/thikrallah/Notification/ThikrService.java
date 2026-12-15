@@ -193,11 +193,21 @@ private PhoneStateListener phoneStateListener;
                     com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this, "اتخطى: مفيش أذكار مفعّلة في القايمة");
                     return;
                 }
+                // الأذان واقتربت الصلاة والإقامة لهم الأولوية: الذكر العام يتخطى من غير ما يتحسب دوره
+                // ومن غير ما يتبعت لخدمة التشغيل (عشان مايقطعش الأذان)، ويجي دوره في المرة الجاية
+                if (isPrayerSoundBusy()) {
+                    Log.d(TAG, "Prayer sound is playing, skipping general thikr without consuming it");
+                    com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(this,
+                            "تخطي: الأذان أو اقتربت الصلاة أو الإقامة شغالين (الذكر مش اتحسب)");
+                    return;
+                }
                 int currentIndex = sharedPrefs.getInt("thikr_current_index", 0) % allThikrs.size();
                 UserThikr thikr = allThikrs.get(currentIndex);
-                sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).apply();
+                // مبنقدّمش للذكر اللي بعده غير لو الذكر ده اتعرض فعلاً (صوت أو كتابة)، عشان اللي اتأجل أو اتمنع يجي دوره تاني
+                boolean consumed = false;
                 sharedPrefs.edit().putLong("last_general_thikr_time", System.currentTimeMillis()).apply();
                 if (thikr == null) {
+                    sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).apply();
                     return;
                 }
                 int fileNumber = -1;
@@ -216,6 +226,7 @@ private PhoneStateListener phoneStateListener;
                             Log.d(TAG, "calling chatheadservice 150");
                             Intent intentChatHead = new Intent(this.getApplicationContext(), ChatHeadService.class);
                             intentChatHead.putExtra("thikr", thikr.getThikrText());
+                            consumed = true;
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                                 startForegroundService(intentChatHead);
                             } else {
@@ -226,6 +237,7 @@ private PhoneStateListener phoneStateListener;
                         Log.d(TAG, "calling chatheadservice 160");
                         Intent intentChatHead = new Intent(this.getApplicationContext(), ChatHeadService.class);
                         intentChatHead.putExtra("thikr", thikr.getThikrText());
+                            consumed = true;
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                             startForegroundService(intentChatHead);
                         } else {
@@ -236,6 +248,7 @@ private PhoneStateListener phoneStateListener;
 
                 if (((reminderType == 1 || reminderType == 2) && isQuietTime == false && !DuaPlayerHelper.isDuaPlaying() && (thikr.isBuiltIn() == true || thikr.getFile().length() > 2))) {
                     if (!isInCall()) {
+                        consumed = true;
                         sharedPrefs.edit().putString("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_GENERAL_THIKR).apply();
                         data.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_PLAY);
                         Log.d(TAG, "fileNumber sent through intent is " + fileNumber);
@@ -253,6 +266,9 @@ private PhoneStateListener phoneStateListener;
                         pendingThikrAfterCall = true;
                         pendingThikrDataType = MainActivity.DATA_TYPE_GENERAL_THIKR;
                     }
+                }
+                if (consumed) {
+                    sharedPrefs.edit().putInt("thikr_current_index", currentIndex + 1).apply();
                 }
             } catch (Exception e) {
                 Log.d(TAG, "Error while processing general thikr, will still reschedule next occurrence: " + e.getMessage());
@@ -1209,6 +1225,24 @@ private PhoneStateListener phoneStateListener;
         Log.d(TAG,"vibrating method here");
 
     }
+    private static long prayerBusyFirstSeenAt = 0;
+
+    /**
+     * الأذان أو "اقتربت الصلاة" أو الإقامة شغالين دلوقتي؟
+     * لو العلم فضل true أكتر من 6 دقايق بنعتبره عالق بالغلط ونكمل، عشان الأذكار ماتقفش للأبد.
+     */
+    private boolean isPrayerSoundBusy() {
+        boolean flag = ThikrMediaPlayerService.isAthanSoundActive
+                || PrayerReminderSoundService.reminderSoundActive;
+        long now = System.currentTimeMillis();
+        if (!flag) {
+            prayerBusyFirstSeenAt = 0;
+            return false;
+        }
+        if (prayerBusyFirstSeenAt == 0) prayerBusyFirstSeenAt = now;
+        return now - prayerBusyFirstSeenAt < 6 * 60 * 1000;
+    }
+
 	private boolean isTimeNowQuietTime() {
 		SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext());
 		boolean quiet_time_choice=sharedPrefs.getBoolean("quiet_time_choice", true);
