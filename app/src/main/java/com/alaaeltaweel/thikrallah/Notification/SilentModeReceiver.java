@@ -27,13 +27,35 @@ public class SilentModeReceiver extends BroadcastReceiver {
     private static final String PREF_OFF_NOT_BEFORE = "silentOffNotBefore";
     private static final long RETRY_MS = 10_000L;
     private static final int MAX_ATTEMPTS = 12;
-    private static final int RETRY_ON_CODE = 73101;
-    private static final int DELAYED_OFF_CODE = 73102;
+    public static final int RETRY_ON_CODE = 73101;
+    public static final int DELAYED_OFF_CODE = 73102;
 
     private static boolean prayerSoundActive() {
         return ThikrMediaPlayerService.isAthanSoundActive
                 || PrayerReminderSoundService.reminderSoundActive
                 || DuaPlayerHelper.isDuaPlaying();
+    }
+
+    // ✅ بيلغي منبهات إعادة المحاولة والإنهاء المتأخر (73101/73102) - بتتنادى لما الميزة تتقفل
+    public static void cancelExtraAlarms(Context context) {
+        try {
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            int[] codes = {RETRY_ON_CODE, DELAYED_OFF_CODE};
+            String[] actions = {ACTION_SILENT_ON, ACTION_SILENT_OFF};
+            for (int k = 0; k < codes.length; k++) {
+                Intent i = new Intent(context, SilentModeReceiver.class);
+                i.setAction(actions[k]);
+                PendingIntent pi = PendingIntent.getBroadcast(context, codes[k], i,
+                        PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                if (pi != null) {
+                    am.cancel(pi);
+                    pi.cancel();
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "cancelExtraAlarms failed", e);
+        }
     }
 
     private static void schedule(Context context, String action, int requestCode, long atMillis, int attempt, boolean delayedOff) {
@@ -63,7 +85,7 @@ public class SilentModeReceiver extends BroadcastReceiver {
 
         // ✅ تغيير وضع الرنين محتاج إذن "عدم الإزعاج" خاص - لو المستخدم فعّل الميزة من غير
         // ما يمنح الإذن ده، setRingerMode() كانت بترمي Crash. دلوقتي بنتأكد الأول ونطلع بهدوء
-        if ((ACTION_SILENT_ON.equals(intent.getAction()) || ACTION_SILENT_OFF.equals(intent.getAction()))) {
+        if (ACTION_SILENT_ON.equals(intent.getAction())) {
             NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null || !nm.isNotificationPolicyAccessGranted()) {
                 Log.w(TAG, "DND access not granted - skipping ringer mode change to avoid crash");
@@ -72,6 +94,11 @@ public class SilentModeReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_SILENT_ON.equals(intent.getAction())) {
+            // ✅ لو الميزة اتقفلت بعد جدولة المحاولة، ما نفعّلش الصمت
+            if (!prefs.getBoolean("isSilentModeDuringPrayer", true)) {
+                Log.d(TAG, "Silent mode feature disabled - ignoring SILENT_ON");
+                return;
+            }
             // لو صوت صلاة شغال دلوقتي، ما نقطعوش: نستنى ونعيد المحاولة بعد 10 ثواني (لحد دقيقتين)
             int attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0);
             if (prayerSoundActive() && attempt < MAX_ATTEMPTS) {
@@ -87,6 +114,12 @@ public class SilentModeReceiver extends BroadcastReceiver {
                 return;
             }
             int currentMode = audioManager.getRingerMode();
+            if (currentMode == AudioManager.RINGER_MODE_SILENT) {
+                // ✅ المستخدم أصلًا على "صامت تمامًا" - منحوّلوش لاهتزاز ومنسجلش حاجة نرجعها
+                Log.d(TAG, "Ringer already SILENT - leaving it untouched");
+                prefs.edit().putLong(PREF_OFF_NOT_BEFORE, 0).commit();
+                return;
+            }
             prefs.edit()
                 .putInt(PREF_PREVIOUS_RINGER_MODE, currentMode)
                 .putBoolean(PREF_SILENT_ACTIVE_BY_APP, true)
@@ -123,6 +156,7 @@ public class SilentModeReceiver extends BroadcastReceiver {
                 audioManager.setRingerMode(previousMode);
                 // ✅ اتشال setMode: مش شغلة التطبيق يغيّر وضع الصوت في النظام (ممكن يبوّظ مكالمة بترن)
             } catch (Exception e) {
+                // ✅ حتى لو الاسترجاع فشل (مثلًا الإذن اتشال) بنصفّر العلم عشان ما نفضلش عالقين
                 Log.e(TAG, "setRingerMode failed", e);
             }
             prefs.edit().putBoolean(PREF_SILENT_ACTIVE_BY_APP, false).commit();

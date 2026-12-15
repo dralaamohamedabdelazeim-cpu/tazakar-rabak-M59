@@ -19,7 +19,7 @@ import com.alaaeltaweel.thikrallah.ThikrMediaPlayerService;
 public class DuaPlayerHelper {
 
     private static final String TAG = "DuaPlayerHelper";
-   private static MediaPlayer duaMediaPlayer;
+    private static volatile MediaPlayer duaMediaPlayer;
     // ✅ قفل بمستوى "الحالة" مش بمستوى "الوقت" - بيتصفر بس لما أذان جديد فعلي يبدأ
     // (مش زي القفل القديم اللي كان بيعتمد على فرق 6 ثواني، وده كان بيسمح بتشغيل الدعاء
     // مرتين لو المسارات المختلفة اللي بتنادي الدالة دي حصلت بفارق أكتر من 6 ثواني)
@@ -33,7 +33,9 @@ public class DuaPlayerHelper {
 
     public static synchronized boolean playDuaAfterAthan(Context context) {
         if (duaTriggeredForCurrentAthan) {
-            return true; // ✅ الدعاء اتشغل (أو بيتشغل) بالفعل لنفس الأذان ده - تجاهل أي نداء تاني
+            // ✅ نداء مكرر لنفس الأذان: نرجّع الحقيقة (الدعاء شغال فعلًا ولا لأ)، مش true دايمًا،
+            // عشان الخدمة ما تفضلش شغالة من غير سبب لو الدعاء مقفول أو اتخطى
+            return duaMediaPlayer != null;
         }
         duaTriggeredForCurrentAthan = true;
         boolean isDuaEnabled = androidx.preference.PreferenceManager
@@ -49,7 +51,7 @@ public class DuaPlayerHelper {
         // ✅ وقف أي ذكر عام شغال دلوقتي - الدعاء له الأولوية
         Bundle stopThikrData = new Bundle();
         stopThikrData.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_STOP);
-        context.startService(new Intent(context, ThikrMediaPlayerService.class).putExtras(stopThikrData));
+        safeStartService(context, new Intent(context, ThikrMediaPlayerService.class).putExtras(stopThikrData));
 
         // وقف أي تشغيل سابق قبل ما نبدأ واحد جديد
         if (duaMediaPlayer != null) {
@@ -68,25 +70,32 @@ public class DuaPlayerHelper {
         }
         // ✅ نبني الـ MediaPlayer يدويًا (بدل MediaPlayer.create الافتراضي) عشان نحطه
         // على نفس قناة صوت الأذان (الإشعارات) مش قناة الميديا، عشان يتبع نفس مستوى الصوت
-        duaMediaPlayer = new MediaPlayer();
-        duaMediaPlayer.setAudioAttributes(new android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build());
+        final MediaPlayer player = new MediaPlayer();
+        android.content.res.AssetFileDescriptor afd = null;
+        boolean prepared = false;
         try {
-            android.content.res.AssetFileDescriptor afd = context.getResources().openRawResourceFd(R.raw.dua_after_athan);
-            duaMediaPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-            afd.close();
-            duaMediaPlayer.prepare();
+            player.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build());
+            afd = context.getResources().openRawResourceFd(R.raw.dua_after_athan);
+            player.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            player.prepare();
+            prepared = true;
         } catch (Exception e) {
             Log.e(TAG, "فشل تحميل ملف الدعاء dua_after_athan.mp3: " + e.getMessage());
-            duaMediaPlayer = null;
+        } finally {
+            if (afd != null) {
+                try { afd.close(); } catch (Exception ignored) {}
+            }
         }
-        if (duaMediaPlayer == null) {
-            Log.e(TAG, "فشل تحميل ملف الدعاء dua_after_athan.mp3");
+        if (!prepared) {
+            // ✅ نحرر المشغّل عشان ما يتسربش
+            try { player.release(); } catch (Exception ignored) {}
             if (am != null) am.abandonAudioFocus(null);
             return false;
         }
+        duaMediaPlayer = player;
         // ✅ لو الأذان كان مكتوم (بالقلب أو زرار الصوت)، الدعاء يفضل مكتوم كمان بدل ما يرجع عالي فجأة
         // ولو مش مكتوم، الدعاء بيشتغل بنفس مستوى "صوت الأذان" اللي المستخدم حدده في الإعدادات
         if (ThikrMediaPlayerService.lastAthanWasMuted) {
@@ -99,7 +108,7 @@ public class DuaPlayerHelper {
         duaMediaPlayer.setOnErrorListener((mp, what, extra) -> {
             Log.e(TAG, "خطأ في مشغّل الدعاء: " + what + "/" + extra);
             try { mp.release(); } catch (Exception ignored) {}
-            duaMediaPlayer = null;
+            if (duaMediaPlayer == mp) duaMediaPlayer = null;
             if (am != null) am.abandonAudioFocus(null);
             android.app.NotificationManager nmErr = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nmErr != null) nmErr.cancel(9911);
@@ -107,18 +116,18 @@ public class DuaPlayerHelper {
             return true;
         });
         duaMediaPlayer.setOnCompletionListener(mp -> {
-            mp.release();
-            duaMediaPlayer = null;
+            try { mp.release(); } catch (Exception ignored) {}
+            if (duaMediaPlayer == mp) duaMediaPlayer = null;
             if (am != null) am.abandonAudioFocus(null); // ✅ سيب الميكروفون بعد ما الدعاء يخلص
             android.app.NotificationManager nmDone = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nmDone != null) nmDone.cancel(9911);
             notifyDuaEnded(context); // ✅ خلاص، الخدمة تقدر تقفل نفسها دلوقتي
         });
         try {
-            duaMediaPlayer.start();
+            player.start();
         } catch (Exception e) {
             Log.e(TAG, "فشل بدء الدعاء: " + e.getMessage());
-            try { duaMediaPlayer.release(); } catch (Exception ignored) {}
+            try { player.release(); } catch (Exception ignored) {}
             duaMediaPlayer = null;
             if (am != null) am.abandonAudioFocus(null);
             return false;
@@ -128,7 +137,7 @@ public class DuaPlayerHelper {
         // ✅ نخلي الخدمة تفضل محمية (foreground) طول ما الدعاء شغال، عشان أندرويد ميقفلهاش قبل ما يخلص
         Bundle duaStartedData = new Bundle();
         duaStartedData.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_DUA_STARTED);
-        context.startService(new Intent(context, ThikrMediaPlayerService.class).putExtras(duaStartedData));
+        safeStartService(context, new Intent(context, ThikrMediaPlayerService.class).putExtras(duaStartedData));
 
         return true;
     }
@@ -150,7 +159,16 @@ public class DuaPlayerHelper {
     private static void notifyDuaEnded(Context context) {
         Bundle duaEndedData = new Bundle();
         duaEndedData.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_DUA_ENDED);
-        context.startService(new Intent(context, ThikrMediaPlayerService.class).putExtras(duaEndedData));
+        safeStartService(context, new Intent(context, ThikrMediaPlayerService.class).putExtras(duaEndedData));
+    }
+
+    // ✅ startService ممكن ترمي IllegalStateException على أندرويد 8+ لو التطبيق في الخلفية - ما نسيبهاش توقع الدعاء/التطبيق
+    private static void safeStartService(Context context, Intent intent) {
+        try {
+            context.startService(intent);
+        } catch (Exception e) {
+            Log.e(TAG, "startService failed: " + e.getMessage());
+        }
     }
 
     public static boolean isDuaPlaying() {

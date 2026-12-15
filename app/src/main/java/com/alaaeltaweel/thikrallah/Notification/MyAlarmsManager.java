@@ -760,6 +760,10 @@ if (isAthanReminder && isSilentModeEnabled) {
 } else {
     alarmMgr.cancel(pendingSilentOn);
     alarmMgr.cancel(pendingSilentOff);
+    // ✅ لو الميزة نفسها مقفولة: نلغي كمان منبهات إعادة المحاولة (73101) والإنهاء المتأخر (73102)
+    if (!isSilentModeEnabled) {
+        SilentModeReceiver.cancelExtraAlarms(context);
+    }
 }
         // ✅ الإقامة
         boolean isIqamaEnabled = sharedPrefs.getBoolean("isIqamaReminder_" + prayerName, false);
