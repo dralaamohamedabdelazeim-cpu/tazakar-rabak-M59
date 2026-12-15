@@ -1,6 +1,8 @@
 package com.alaaeltaweel.thikrallah.Notification;
 
+import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -9,12 +11,43 @@ import android.media.AudioManager;
 import android.preference.PreferenceManager;
 import android.util.Log;
 
+import com.alaaeltaweel.thikrallah.ThikrMediaPlayerService;
+import com.alaaeltaweel.thikrallah.Utilities.SafeAlarm;
+
 public class SilentModeReceiver extends BroadcastReceiver {
     private static final String TAG = "SilentModeReceiver";
     public static final String ACTION_SILENT_ON = "com.alaaeltaweel.thikrallah.SILENT_ON";
     public static final String ACTION_SILENT_OFF = "com.alaaeltaweel.thikrallah.SILENT_OFF";
     public static final String PREF_PREVIOUS_RINGER_MODE = "previousRingerModeBeforeSilent";
     public static final String PREF_SILENT_ACTIVE_BY_APP = "silentModeActiveByApp";
+
+    // لو صوت الأذان/الإقامة/اقتربت الصلاة شغال وقت ميعاد الصامت، نستنى ونعيد المحاولة كل 10 ثواني لحد دقيقتين
+    private static final String EXTRA_ATTEMPT = "silent_attempt";
+    private static final String EXTRA_DELAYED_OFF = "silent_delayed_off";
+    private static final String PREF_OFF_NOT_BEFORE = "silentOffNotBefore";
+    private static final long RETRY_MS = 10_000L;
+    private static final int MAX_ATTEMPTS = 12;
+    private static final int RETRY_ON_CODE = 73101;
+    private static final int DELAYED_OFF_CODE = 73102;
+
+    private static boolean prayerSoundActive() {
+        return ThikrMediaPlayerService.isAthanSoundActive || PrayerReminderSoundService.reminderSoundActive;
+    }
+
+    private static void schedule(Context context, String action, int requestCode, long atMillis, int attempt, boolean delayedOff) {
+        try {
+            AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            Intent i = new Intent(context, SilentModeReceiver.class);
+            i.setAction(action);
+            i.putExtra(EXTRA_ATTEMPT, attempt);
+            i.putExtra(EXTRA_DELAYED_OFF, delayedOff);
+            PendingIntent pi = PendingIntent.getBroadcast(context, requestCode, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            SafeAlarm.setExactAndAllowWhileIdle(am, AlarmManager.RTC_WAKEUP, atMillis, pi);
+        } catch (Exception e) {
+            Log.e(TAG, "schedule failed", e);
+        }
+    }
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -37,6 +70,13 @@ public class SilentModeReceiver extends BroadcastReceiver {
         }
 
         if (ACTION_SILENT_ON.equals(intent.getAction())) {
+            // لو صوت صلاة شغال دلوقتي، ما نقطعوش: نستنى ونعيد المحاولة بعد 10 ثواني (لحد دقيقتين)
+            int attempt = intent.getIntExtra(EXTRA_ATTEMPT, 0);
+            if (prayerSoundActive() && attempt < MAX_ATTEMPTS) {
+                Log.d(TAG, "Prayer sound active, delaying silent mode (attempt " + (attempt + 1) + ")");
+                schedule(context, ACTION_SILENT_ON, RETRY_ON_CODE, System.currentTimeMillis() + RETRY_MS, attempt + 1, false);
+                return;
+            }
             boolean alreadyActive = prefs.getBoolean(PREF_SILENT_ACTIVE_BY_APP, false);
             if (alreadyActive) {
                 // ✅ إحنا فعلنا الصمت بالفعل ولسه ما رجعناهوش - متسجلش وضع جديد فوق المسجل الأصلي
@@ -51,7 +91,26 @@ public class SilentModeReceiver extends BroadcastReceiver {
                 .commit();
             try { audioManager.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } catch (Exception e) { Log.e(TAG, "setRingerMode failed", e); }
             Log.d(TAG, "Silent mode ON, previous mode was " + currentMode);
+            if (attempt > 0) {
+                // التفعيل اتأخر عن ميعاده، فنحسب مدة الصامت من وقت التفعيل الفعلي عشان تفضل زي ما ضبطتها
+                int minutes = 15;
+                try { minutes = Integer.parseInt(prefs.getString("silentModeDurationMinutes", "15")); } catch (Exception ignored) { }
+                if (minutes < 1) minutes = 15;
+                long offAt = System.currentTimeMillis() + minutes * 60_000L;
+                prefs.edit().putLong(PREF_OFF_NOT_BEFORE, offAt).commit();
+                schedule(context, ACTION_SILENT_OFF, DELAYED_OFF_CODE, offAt, 0, true);
+            } else {
+                prefs.edit().putLong(PREF_OFF_NOT_BEFORE, 0).commit();
+            }
         } else if (ACTION_SILENT_OFF.equals(intent.getAction())) {
+            // لو التفعيل اتأخر، منبه الإنهاء الأصلي بيجي بدري: نتجاهله ونسيب المنبه المتأخر هو اللي ينهي
+            long notBefore = prefs.getLong(PREF_OFF_NOT_BEFORE, 0);
+            boolean delayedOff = intent.getBooleanExtra(EXTRA_DELAYED_OFF, false);
+            if (!delayedOff && notBefore > System.currentTimeMillis() + 3000) {
+                Log.d(TAG, "Silent OFF ignored - silent mode was delayed, waiting for the delayed OFF alarm");
+                return;
+            }
+            prefs.edit().putLong(PREF_OFF_NOT_BEFORE, 0).commit();
             // ✅ لو إحنا مش اللي فعّلنا الصمت (منبه إنهاء زيادة أو متأخر)، متغيرش وضع الرنين بوضع قديم
             if (!prefs.getBoolean(PREF_SILENT_ACTIVE_BY_APP, false)) {
                 Log.d(TAG, "Silent OFF ignored - silent mode was not active by app");
