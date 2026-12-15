@@ -95,6 +95,17 @@ public class DuaPlayerHelper {
             float duaVolume = getAthanVolumeFloat(context);
             try { duaMediaPlayer.setVolume(duaVolume, duaVolume); } catch (Exception ignored) {}
         }
+        // ✅ لو المشغّل فشل أثناء التشغيل: نفضّيه، عشان isDuaPlaying() ما يفضلش true للأبد ويوقف الأذكار العامة
+        duaMediaPlayer.setOnErrorListener((mp, what, extra) -> {
+            Log.e(TAG, "خطأ في مشغّل الدعاء: " + what + "/" + extra);
+            try { mp.release(); } catch (Exception ignored) {}
+            duaMediaPlayer = null;
+            if (am != null) am.abandonAudioFocus(null);
+            android.app.NotificationManager nmErr = (android.app.NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nmErr != null) nmErr.cancel(9911);
+            notifyDuaEnded(context);
+            return true;
+        });
         duaMediaPlayer.setOnCompletionListener(mp -> {
             mp.release();
             duaMediaPlayer = null;
@@ -103,7 +114,15 @@ public class DuaPlayerHelper {
             if (nmDone != null) nmDone.cancel(9911);
             notifyDuaEnded(context); // ✅ خلاص، الخدمة تقدر تقفل نفسها دلوقتي
         });
-        duaMediaPlayer.start();
+        try {
+            duaMediaPlayer.start();
+        } catch (Exception e) {
+            Log.e(TAG, "فشل بدء الدعاء: " + e.getMessage());
+            try { duaMediaPlayer.release(); } catch (Exception ignored) {}
+            duaMediaPlayer = null;
+            if (am != null) am.abandonAudioFocus(null);
+            return false;
+        }
         showDuaStopNotification(context);
 
         // ✅ نخلي الخدمة تفضل محمية (foreground) طول ما الدعاء شغال، عشان أندرويد ميقفلهاش قبل ما يخلص

@@ -31,7 +31,9 @@ public class SilentModeReceiver extends BroadcastReceiver {
     private static final int DELAYED_OFF_CODE = 73102;
 
     private static boolean prayerSoundActive() {
-        return ThikrMediaPlayerService.isAthanSoundActive || PrayerReminderSoundService.reminderSoundActive;
+        return ThikrMediaPlayerService.isAthanSoundActive
+                || PrayerReminderSoundService.reminderSoundActive
+                || DuaPlayerHelper.isDuaPlaying();
     }
 
     private static void schedule(Context context, String action, int requestCode, long atMillis, int attempt, boolean delayedOff) {
@@ -119,10 +121,7 @@ public class SilentModeReceiver extends BroadcastReceiver {
             int previousMode = prefs.getInt(PREF_PREVIOUS_RINGER_MODE, AudioManager.RINGER_MODE_NORMAL);
             try {
                 audioManager.setRingerMode(previousMode);
-                int audioMode = audioManager.getMode();
-                if (audioMode != AudioManager.MODE_IN_CALL && audioMode != AudioManager.MODE_IN_COMMUNICATION) {
-                    audioManager.setMode(AudioManager.MODE_NORMAL);
-                }
+                // ✅ اتشال setMode: مش شغلة التطبيق يغيّر وضع الصوت في النظام (ممكن يبوّظ مكالمة بترن)
             } catch (Exception e) {
                 Log.e(TAG, "setRingerMode failed", e);
             }
