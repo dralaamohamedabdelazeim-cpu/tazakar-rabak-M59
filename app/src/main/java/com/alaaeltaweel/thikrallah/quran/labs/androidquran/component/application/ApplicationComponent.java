@@ -15,6 +15,7 @@ import com.alaaeltaweel.thikrallah.quran.labs.androidquran.pageselect.PageSelect
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.service.AudioService;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.service.QuranDownloadService;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.AudioManagerActivity;
+import com.alaaeltaweel.thikrallah.library.QuranTopicsActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.QuranActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.TranslationManagerActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.fragment.AddTagDialog;
@@ -56,6 +57,7 @@ public interface ApplicationComponent {
   void inject(AudioManagerActivity audioManagerActivity);
   void inject(QuranForwarderActivity quranForwarderActivity);
   void inject(SearchActivity searchActivity);
+  void inject(QuranTopicsActivity quranTopicsActivity);
   void inject(PageSelectActivity pageSelectActivity);
 
   // fragments
