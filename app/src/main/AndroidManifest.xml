@@ -414,6 +414,10 @@
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:exported="false"
       android:theme="@style/AppTheme" />
+  <activity android:name="com.alaaeltaweel.thikrallah.library.QuranTopicsActivity"
+      android:configChanges="orientation|screenSize|keyboardHidden"
+      android:exported="false"
+      android:theme="@style/AppTheme" />
   <activity android:name="com.alaaeltaweel.thikrallah.library.WorshipTrackerActivity"
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:exported="false"
