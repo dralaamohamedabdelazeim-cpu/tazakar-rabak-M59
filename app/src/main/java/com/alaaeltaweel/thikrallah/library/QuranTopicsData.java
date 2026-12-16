@@ -256,6 +256,36 @@ final class QuranTopicsData {
                     "سور وآيات يكثر الرجوع إليها، اضغط على أي منها لتقرأها.", SELECTED),
     };
 
+    /** آية اليوم: بنختار من الآيات القصيرة اللي في الأقسام المراجعة (من غير الخطايا والأنبياء). */
+    static final class DailyEntry {
+        final Ref ref; // الـ label فيه اسم القسم والموضوع
+        DailyEntry(Ref ref) {
+            this.ref = ref;
+        }
+    }
+
+    static java.util.List<DailyEntry> dailyPool() {
+        java.util.ArrayList<DailyEntry> out = new java.util.ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        for (Section s : SECTIONS) {
+            if (s.id.equals("sins") || s.id.equals("prophets")) {
+                continue;
+            }
+            for (Topic tp : s.topics) {
+                for (Ref rf : tp.refs) {
+                    if (rf.to - rf.from > 2) {
+                        continue; // الآيات القصيرة بس
+                    }
+                    if (!seen.add(rf.sura + ":" + rf.from + "-" + rf.to)) {
+                        continue;
+                    }
+                    out.add(new DailyEntry(new Ref(s.title + " — " + tp.title, rf.sura, rf.from, rf.to)));
+                }
+            }
+        }
+        return out;
+    }
+
     static Section byId(String id) {
         if (id != null) {
             for (Section s : SECTIONS) {

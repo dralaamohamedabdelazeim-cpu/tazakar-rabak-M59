@@ -66,14 +66,18 @@ public class QuranTopicsActivity extends AppCompatActivity
     private Typeface ayahFont;
     private final CompositeDisposable disposables = new CompositeDisposable();
     private int pageToken = 0;
+    private boolean isDaily = false;
+    private int dailyOffset = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ((QuranApplication) getApplication()).getApplicationComponent().inject(this);
         LibUi.init(this);
-        section = QuranTopicsData.byId(getIntent().getStringExtra(EXTRA_SECTION));
-        if (section == null) {
+        String sectionId = getIntent().getStringExtra(EXTRA_SECTION);
+        isDaily = "daily".equals(sectionId);
+        section = QuranTopicsData.byId(sectionId);
+        if (section == null && !isDaily) {
             finish();
             return;
         }
@@ -86,16 +90,20 @@ public class QuranTopicsActivity extends AppCompatActivity
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
-        showTopics();
+        if (isDaily) {
+            showDaily();
+        } else {
+            showTopics();
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         // لو رجع من تحميل خلص في الخلفية، نعيد رسم الصفحة عشان النص يظهر
-        if (downloadStarted && current != null && quranFileUtils.hasArabicSearchDatabase(this)) {
+        if (downloadStarted && quranFileUtils.hasArabicSearchDatabase(this)) {
             downloadStarted = false;
-            showTopic(current);
+            refreshAfterDownload();
         }
     }
 
@@ -161,7 +169,13 @@ public class QuranTopicsActivity extends AppCompatActivity
     public void handleDownloadSuccess() {
         downloadStarted = false;
         Toast.makeText(this, "تم تحميل نص الآيات", Toast.LENGTH_SHORT).show();
-        if (current != null) {
+        refreshAfterDownload();
+    }
+
+    private void refreshAfterDownload() {
+        if (isDaily) {
+            showDaily();
+        } else if (current != null) {
             showTopic(current);
         }
     }
@@ -226,6 +240,34 @@ public class QuranTopicsActivity extends AppCompatActivity
             card.setOnClickListener(v -> showTopic(t));
             addWithMargin(root, card, 10);
         }
+    }
+
+    private void showDaily() {
+        current = null;
+        LinearLayout root = newPage("آية اليوم");
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        String date = ad(c.get(java.util.Calendar.DAY_OF_MONTH)) + "/"
+                + ad(c.get(java.util.Calendar.MONTH) + 1) + "/" + ad(c.get(java.util.Calendar.YEAR));
+        root.addView(LibUi.text(this, "آية اليوم — " + date, 16, LibUi.GOLD));
+        if (!quranFileUtils.hasArabicSearchDatabase(this)) {
+            addDownloadBanner(root);
+        }
+        List<QuranTopicsData.DailyEntry> pool = QuranTopicsData.dailyPool();
+        if (pool.isEmpty()) {
+            return;
+        }
+        long day = c.get(java.util.Calendar.YEAR) * 366L + c.get(java.util.Calendar.DAY_OF_YEAR);
+        int idx = (int) (((day + dailyOffset) * 7919L) % pool.size());
+        addRefCard(root, pool.get(idx).ref);
+
+        LinearLayout card = newCard();
+        card.setClickable(true);
+        card.addView(LibUi.text(this, "آية أخرى", 17, LibUi.TEXT));
+        card.setOnClickListener(v -> {
+            dailyOffset++;
+            showDaily();
+        });
+        addWithMargin(root, card, 10);
     }
 
     private void showTopic(QuranTopicsData.Topic t) {

@@ -63,6 +63,7 @@ public class MuslimToolsActivity extends AppCompatActivity {
         });
 
         root.addView(LibUi.sectionTitle(this, "من القرآن الكريم"));
+        addTopicsButton(root, "آية اليوم", "daily");
         addTopicsButton(root, "الأدعية القرآنية", "duas");
         addTopicsButton(root, "حلول من القرآن", "solutions");
         addTopicsButton(root, "الأخلاق في القرآن", "akhlaq");
