@@ -67,6 +67,8 @@ public class MuslimToolsActivity extends AppCompatActivity {
         addTopicsButton(root, "حلول من القرآن", "solutions");
         addTopicsButton(root, "الأخلاق في القرآن", "akhlaq");
         addTopicsButton(root, "الخطايا الكبرى", "sins");
+        addTopicsButton(root, "قصص الأنبياء في القرآن", "prophets");
+        addTopicsButton(root, "قراءة مختارة", "selected");
 
         root.addView(LibUi.sectionTitle(this, "مشاركة كصورة"));
         addButton(root, "حديث اليوم كصورة", new View.OnClickListener() {
