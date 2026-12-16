@@ -62,6 +62,12 @@ public class MuslimToolsActivity extends AppCompatActivity {
             }
         });
 
+        root.addView(LibUi.sectionTitle(this, "من القرآن الكريم"));
+        addTopicsButton(root, "الأدعية القرآنية", "duas");
+        addTopicsButton(root, "حلول من القرآن", "solutions");
+        addTopicsButton(root, "الأخلاق في القرآن", "akhlaq");
+        addTopicsButton(root, "الخطايا الكبرى", "sins");
+
         root.addView(LibUi.sectionTitle(this, "مشاركة كصورة"));
         addButton(root, "حديث اليوم كصورة", new View.OnClickListener() {
             @Override
@@ -79,6 +85,16 @@ public class MuslimToolsActivity extends AppCompatActivity {
                                 startActivity(new Intent(MuslimToolsActivity.this, QuranDataActivity.class)))
                         .setNegativeButton("إغلاق", null)
                         .show();
+            }
+        });
+    }
+
+    private void addTopicsButton(LinearLayout root, String title, final String sectionId) {
+        addButton(root, title, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MuslimToolsActivity.this, QuranTopicsActivity.class)
+                        .putExtra(QuranTopicsActivity.EXTRA_SECTION, sectionId));
             }
         });
     }
