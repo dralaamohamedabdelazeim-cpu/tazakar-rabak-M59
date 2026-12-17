@@ -34,6 +34,13 @@ final class QuranTextFix {
                 default:
                     break;
             }
+            if (paint != null && isBrokenMark(c, paint)) {
+                if (c == '\u06DF') {
+                    c = '\u06E0'; // الصفر الصغير: بديل سليم في الخط العثماني
+                } else {
+                    continue;
+                }
+            }
             if (paint != null && Build.VERSION.SDK_INT >= 23 && isArabicLetterOrMark(c)
                     && !paint.hasGlyph(String.valueOf(c))) {
                 continue;
@@ -41,6 +48,17 @@ final class QuranTextFix {
             sb.append(c);
         }
         return sb.toString();
+    }
+
+    /**
+     * الخط العثماني بيرسم بعض العلامات (الصفر الصغير ۟ وغيرها) كدايرة كبيرة واخدة مكان حرف كامل.
+     * بنكتشفها من عرضها: العلامة الطبيعية عرضها صفر تقريباً.
+     */
+    private static boolean isBrokenMark(char c, Paint paint) {
+        if (c != '\u06DF' && c != '\u06E3' && c != '\u06EB' && c != '\u065F') {
+            return false;
+        }
+        return paint.measureText(String.valueOf(c)) > paint.getTextSize() * 0.5f;
     }
 
     private static boolean isArabicLetterOrMark(char c) {
