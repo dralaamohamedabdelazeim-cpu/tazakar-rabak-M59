@@ -27,17 +27,41 @@ import com.alaaeltaweel.thikrallah.quran.labs.androidquran.QuranDataActivity;
 import com.alaaeltaweel.thikrallah.PrayerTrackerActivity;
 import com.alaaeltaweel.thikrallah.RadioActivity;
 import com.alaaeltaweel.thikrallah.library.LibraryActivity;
+import com.alaaeltaweel.thikrallah.library.QuranHomeBlock;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.QuranApplication;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.data.QuranInfo;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.database.BookmarksDBAdapter;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.model.translation.ArabicDatabaseUtils;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.util.QuranFileUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 
+import javax.inject.Inject;
+
+import io.reactivex.disposables.Disposable;
+
 public class MainFragment extends Fragment {
     private MainInterface mCallback;
     private Context mContext;
     SharedPreferences mPrefs;
     String TAG = "MainFragment";
+
+    // بلوك القرآن المتغير
+    @Inject
+    ArabicDatabaseUtils arabicDatabaseUtils;
+    @Inject
+    QuranFileUtils quranFileUtils;
+    @Inject
+    BookmarksDBAdapter bookmarksDBAdapter;
+    @Inject
+    QuranInfo quranInfo;
+    private boolean quranInjected = false;
+    private Disposable quranHomeDisposable;
+    private LinearLayout quranHomeContainer;
+    private int quranLaunch = 0;
 
     // ✅ Views للتاريخ والرمضان
     private TextView textGregorianDate;
@@ -65,6 +89,13 @@ public class MainFragment extends Fragment {
         Log.d("MainFragment", "onattach called");
         MainActivity.setLocale(context);
         mContext = context;
+        try {
+            ((QuranApplication) context.getApplicationContext()).getApplicationComponent().inject(this);
+            quranInjected = true;
+        } catch (Throwable t) {
+            quranInjected = false;
+            Log.e("MainFragment", "quran home injection failed: " + t.getMessage());
+        }
         try {
             mCallback = (MainInterface) mContext;
         } catch (ClassCastException e) {
@@ -190,6 +221,15 @@ public class MainFragment extends Fragment {
             startActivity(intent);
         });
         // ✅ شريط رمضان داخل كارت التاريخ: المدخل الوحيد لشاشة رمضان (الإمساكية + المدفع + المسحراتي + الأصوات)
+        // بلوك القرآن: رقم الفتحة بيزيد كل مرة بيتفتح فيها التطبيق، وبيتبدل بيه موضوع القراءة المختارة
+        quranHomeContainer = view.findViewById(R.id.quran_home_container);
+        try {
+            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(mContext);
+            quranLaunch = sp.getInt("quran_home_launch", 0) + 1;
+            sp.edit().putInt("quran_home_launch", quranLaunch).apply();
+        } catch (Throwable ignored) {
+            quranLaunch = 0;
+        }
         View ramadanStrip = view.findViewById(R.id.ramadan_strip);
         if (ramadanStrip != null) {
             ramadanStrip.setOnClickListener(v -> {
@@ -364,6 +404,7 @@ long daysToRamadan = net.time4j.calendar.HijriCalendar.Unit.DAYS.between(
     @Override
     public void onResume() {
         super.onResume();
+        bindQuranHome();
         updateDateAndRamadan();
         logScreen();
     }
@@ -372,6 +413,32 @@ long daysToRamadan = net.time4j.calendar.HijriCalendar.Unit.DAYS.between(
     public void onDestroyView() {
         super.onDestroyView();
         countdownHandler.removeCallbacksAndMessages(null);
+        if (quranHomeDisposable != null) {
+            quranHomeDisposable.dispose();
+            quranHomeDisposable = null;
+        }
+    }
+
+    /** بيبني بلوك القرآن (موصى به + آية اليوم + متابعة + قراءة مختارة). لو حصل خطأ بنخفيه ونكمّل. */
+    private void bindQuranHome() {
+        if (quranHomeContainer == null) {
+            return;
+        }
+        try {
+            if (!quranInjected) {
+                quranHomeContainer.setVisibility(View.GONE);
+                return;
+            }
+            if (quranHomeDisposable != null) {
+                quranHomeDisposable.dispose();
+            }
+            quranHomeContainer.setVisibility(View.VISIBLE);
+            quranHomeDisposable = QuranHomeBlock.bind(mContext, quranHomeContainer,
+                    arabicDatabaseUtils, quranFileUtils, bookmarksDBAdapter, quranInfo, quranLaunch);
+        } catch (Throwable t) {
+            Log.e("MainFragment", "quran home bind failed: " + t.getMessage());
+            quranHomeContainer.setVisibility(View.GONE);
+        }
     }
 
     private void logScreen() {
