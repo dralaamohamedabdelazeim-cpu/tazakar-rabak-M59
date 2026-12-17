@@ -15,6 +15,7 @@ import com.alaaeltaweel.thikrallah.quran.labs.androidquran.pageselect.PageSelect
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.service.AudioService;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.service.QuranDownloadService;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.AudioManagerActivity;
+import com.alaaeltaweel.thikrallah.Fragments.MainFragment;
 import com.alaaeltaweel.thikrallah.library.QuranTopicsActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.QuranActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.TranslationManagerActivity;
@@ -69,6 +70,7 @@ public interface ApplicationComponent {
   void inject(JuzListFragment juzListFragment);
   void inject(AyahPlaybackFragment ayahPlaybackFragment);
   void inject(JumpFragment jumpFragment);
+  void inject(MainFragment mainFragment);
 
   // dialogs
   void inject(TagBookmarkDialog tagBookmarkDialog);
