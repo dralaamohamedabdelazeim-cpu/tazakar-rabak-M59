@@ -61,7 +61,6 @@ public class MainFragment extends Fragment {
     private boolean quranInjected = false;
     private Disposable quranHomeDisposable;
     private LinearLayout quranHomeContainer;
-    private int quranLaunch = 0;
 
     // ✅ Views للتاريخ والرمضان
     private TextView textGregorianDate;
@@ -221,15 +220,9 @@ public class MainFragment extends Fragment {
             startActivity(intent);
         });
         // ✅ شريط رمضان داخل كارت التاريخ: المدخل الوحيد لشاشة رمضان (الإمساكية + المدفع + المسحراتي + الأصوات)
-        // بلوك القرآن: رقم الفتحة بيزيد كل مرة بيتفتح فيها التطبيق، وبيتبدل بيه موضوع القراءة المختارة
+        // بلوك القرآن: موضوع القراءة المختارة بيتبدل بس لو عدّى ساعتين من آخر تبديل
         quranHomeContainer = view.findViewById(R.id.quran_home_container);
-        try {
-            SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(mContext);
-            quranLaunch = sp.getInt("quran_home_launch", 0) + 1;
-            sp.edit().putInt("quran_home_launch", quranLaunch).apply();
-        } catch (Throwable ignored) {
-            quranLaunch = 0;
-        }
+        QuranHomeBlock.onAppOpened(mContext);
         View ramadanStrip = view.findViewById(R.id.ramadan_strip);
         if (ramadanStrip != null) {
             ramadanStrip.setOnClickListener(v -> {
@@ -434,7 +427,7 @@ long daysToRamadan = net.time4j.calendar.HijriCalendar.Unit.DAYS.between(
             }
             quranHomeContainer.setVisibility(View.VISIBLE);
             quranHomeDisposable = QuranHomeBlock.bind(mContext, quranHomeContainer,
-                    arabicDatabaseUtils, quranFileUtils, bookmarksDBAdapter, quranInfo, quranLaunch);
+                    arabicDatabaseUtils, quranFileUtils, bookmarksDBAdapter, quranInfo);
         } catch (Throwable t) {
             Log.e("MainFragment", "quran home bind failed: " + t.getMessage());
             quranHomeContainer.setVisibility(View.GONE);
