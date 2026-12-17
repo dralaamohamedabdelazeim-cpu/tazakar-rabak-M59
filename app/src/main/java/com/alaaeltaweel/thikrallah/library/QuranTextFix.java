@@ -7,12 +7,12 @@ import android.os.Build;
  * تنظيف نص الآيات قبل عرضه: بيبدّل الحروف المتشابهة اللي بتيجي بترميز مختلف (زي الياء الفارسية)
  * وبيشيل الحروف اللي الخط مالوش رسمة لها، لأنها بتظهر كدايرة منقطة.
  */
-final class QuranTextFix {
+public final class QuranTextFix {
 
     private QuranTextFix() {
     }
 
-    static String clean(String s, Paint paint) {
+    public static String clean(String s, Paint paint) {
         if (s == null) {
             return null;
         }
