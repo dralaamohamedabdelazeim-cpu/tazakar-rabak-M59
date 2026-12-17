@@ -70,7 +70,7 @@ public class QuranTopicsActivity extends AppCompatActivity
     private Typeface hafsFont;
     private Typeface naskhFont;
     private int ayahSize = 24;
-    private String fontKey = "hafs";
+    private String fontKey = "naskh";
     private boolean sortAlpha = false;
     private String query = "";
     private static final String PREFS = "quran_topics_prefs";
@@ -545,12 +545,13 @@ public class QuranTopicsActivity extends AppCompatActivity
     private void loadPrefs() {
         android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
         ayahSize = sp.getInt("size", 24);
-        fontKey = sp.getString("font", "hafs");
+        // المفتاح "font2": الافتراضي نسخ، والعثماني بيتختار يدوي بس
+        fontKey = sp.getString("font2", "naskh");
     }
 
     private void stylePrefsChanged() {
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putInt("size", ayahSize).putString("font", fontKey).apply();
+                .putInt("size", ayahSize).putString("font2", fontKey).apply();
         refreshAfterDownload();
     }
 
