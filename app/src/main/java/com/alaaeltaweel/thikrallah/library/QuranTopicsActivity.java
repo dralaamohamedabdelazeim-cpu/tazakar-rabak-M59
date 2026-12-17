@@ -60,6 +60,8 @@ public class QuranTopicsActivity extends AppCompatActivity
         implements DefaultDownloadReceiver.SimpleDownloadListener {
 
     public static final String EXTRA_SECTION = "section";
+    public static final String EXTRA_REC_INDEX = "recIndex";     // من "موصى به الآن" في الرئيسية
+    public static final String EXTRA_THEME_INDEX = "themeIndex"; // من "قراءة مختارة" في الرئيسية
 
     private static final String DOWNLOAD_KEY = "TOPICS_ARABIC_TEXT_DOWNLOAD_KEY";
 
@@ -89,6 +91,7 @@ public class QuranTopicsActivity extends AppCompatActivity
     private int pageToken = 0;
     private boolean isDaily = false;
     private int themeOffset = 0; // زرار "موضوع آخر" في قراءة مختارة
+    private boolean isTopicMode = false; // موضوع جاي من الشاشة الرئيسية للتطبيق
     private boolean isHome = false; // الشاشة الرئيسية للقرآن: آية اليوم + سجل القراءة + قراءة مختارة + التذكير
     private int dailyOffset = 0;
 
@@ -100,6 +103,7 @@ public class QuranTopicsActivity extends AppCompatActivity
         String sectionId = getIntent().getStringExtra(EXTRA_SECTION);
         isDaily = "daily".equals(sectionId);
         isHome = "home".equals(sectionId);
+        isTopicMode = "topic".equals(sectionId);
         section = QuranTopicsData.byId(sectionId);
         if (section != null && "prophets".equals(section.id)) {
             try {
@@ -108,7 +112,7 @@ public class QuranTopicsActivity extends AppCompatActivity
                 // لو الملف مش موجود نكمل بالقايمة المختصرة اللي في الكود
             }
         }
-        if (section == null && !isDaily && !isHome) {
+        if (section == null && !isDaily && !isHome && !isTopicMode) {
             finish();
             return;
         }
@@ -117,7 +121,27 @@ public class QuranTopicsActivity extends AppCompatActivity
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
-        if (isHome) {
+        if (isTopicMode) {
+            QuranTopicsData.Topic topic = null;
+            int rec = getIntent().getIntExtra(EXTRA_REC_INDEX, -1);
+            int th = getIntent().getIntExtra(EXTRA_THEME_INDEX, -1);
+            if (rec >= 0) {
+                List<QuranThemes.Item> items = QuranThemes.recommendedNow();
+                if (rec < items.size()) {
+                    topic = items.get(rec).topic;
+                }
+            } else if (th >= 0) {
+                List<QuranThemes.Theme> all = QuranThemes.themes();
+                if (th < all.size()) {
+                    topic = all.get(th).asTopic();
+                }
+            }
+            if (topic == null) {
+                finish();
+                return;
+            }
+            showTopic(topic);
+        } else if (isHome) {
             showHome();
         } else if (isDaily) {
             showDaily();
@@ -894,7 +918,9 @@ public class QuranTopicsActivity extends AppCompatActivity
     @Override
     public void onBackPressed() {
         if (current != null) {
-            if (isHome) {
+            if (isTopicMode) {
+                super.onBackPressed();
+            } else if (isHome) {
                 showHome();
             } else {
                 showTopics();

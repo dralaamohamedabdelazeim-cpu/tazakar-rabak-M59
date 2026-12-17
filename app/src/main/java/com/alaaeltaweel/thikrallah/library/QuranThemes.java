@@ -128,6 +128,22 @@ final class QuranThemes {
         return out;
     }
 
+    /**
+     * ترتيب الدوران بين المواضيع: كل مرة بنفتح التطبيق بنمشي خطوة. لو فيه توصية أذكار دلوقتي
+     * بنستبعد موضوع الأذكار عشان ما يتكررش.
+     */
+    static List<Integer> rotationIndexes(boolean hasRecommendation) {
+        List<Theme> l = themes();
+        List<Integer> idx = new ArrayList<>();
+        for (int i = 0; i < l.size(); i++) {
+            if (hasRecommendation && l.get(i).title.startsWith("أذكار")) {
+                continue;
+            }
+            idx.add(i);
+        }
+        return idx;
+    }
+
     /** موضوع النهارده (بيتغير كل يوم) مع إزاحة بسيطة لزرار "موضوع آخر". */
     static Theme themeOfToday(int offset) {
         List<Theme> l = themes();
