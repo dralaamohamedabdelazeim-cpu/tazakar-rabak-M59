@@ -36,30 +36,49 @@ public final class QuranHomeBlock {
     private QuranHomeBlock() {
     }
 
+    private static final String PREFS = "quran_home_prefs";
+    private static final String K_THEME_STEP = "theme_step";       // رقم الموضوع الحالي في الدوران
+    private static final String K_LAST_CHANGE = "theme_last_change"; // آخر مرة اتبدّل فيها الموضوع تلقائي
+    private static final long CHANGE_EVERY_MS = 2L * 60 * 60 * 1000; // ساعتين
+
     /**
-     * @param launch رقم فتحة التطبيق (بيزيد كل مرة)، بنستخدمه عشان نبدّل موضوع القراءة المختارة
-     * @return Disposable لازم الفراجمنت يلغيه في onDestroyView
+     * بيتنادى مرة واحدة كل ما الشاشة الرئيسية تتفتح: لو عدّى ساعتين أو أكتر من آخر تبديل،
+     * بنبدّل موضوع القراءة المختارة. لو فتحت التطبيق كذا مرة ورا بعض، الموضوع بيفضل ثابت.
      */
+    public static void onAppOpened(Context ctx) {
+        try {
+            android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            long last = sp.getLong(K_LAST_CHANGE, 0L);
+            if (last == 0L || now - last >= CHANGE_EVERY_MS || now < last) {
+                sp.edit().putInt(K_THEME_STEP, sp.getInt(K_THEME_STEP, 0) + 1)
+                        .putLong(K_LAST_CHANGE, now).apply();
+            }
+        } catch (Exception ignored) {
+            // لو حصل أي خطأ، الموضوع الحالي يفضل زي ما هو
+        }
+    }
+
+    /** @return Disposable لازم الفراجمنت يلغيه في onDestroyView */
     public static Disposable bind(Context ctx, LinearLayout box, ArabicDatabaseUtils db,
                                   QuranFileUtils files, BookmarksDBAdapter bookmarks,
-                                  QuranInfo quranInfo, int launch) {
+                                  QuranInfo quranInfo) {
         CompositeDisposable d = new CompositeDisposable();
-        build(ctx, box, d, db, files, bookmarks, quranInfo, launch);
+        build(ctx, box, d, db, files, bookmarks, quranInfo);
         return d;
     }
 
     private static void build(final Context ctx, final LinearLayout box, final CompositeDisposable d,
                               final ArabicDatabaseUtils db, final QuranFileUtils files,
-                              final BookmarksDBAdapter bookmarks, final QuranInfo quranInfo,
-                              final int launch) {
+                              final BookmarksDBAdapter bookmarks, final QuranInfo quranInfo) {
         d.clear();
+        final android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        final int launch = sp.getInt(K_THEME_STEP, 0);
         box.removeAllViews();
 
-        // 1) موصى به الآن
+        // 1) كروت حسب الوقت (صباح / مساء / ليل): الكارت نفسه هو الموضوع، من غير عنوان قسم
         final List<QuranThemes.Item> recs = QuranThemes.recommendedNow();
-        String heading = QuranThemes.recommendationHeading();
-        if (heading != null && !recs.isEmpty()) {
-            box.addView(title(ctx, heading));
+        if (!recs.isEmpty()) {
             for (int i = 0; i < recs.size(); i++) {
                 final int index = i;
                 QuranThemes.Item item = recs.get(i);
@@ -109,7 +128,7 @@ public final class QuranHomeBlock {
         }
 
         // 4) قراءة مختارة: موضوع بيتبدل كل فتحة
-        List<Integer> order = QuranThemes.rotationIndexes(heading != null && !recs.isEmpty());
+        List<Integer> order = QuranThemes.rotationIndexes(!recs.isEmpty());
         if (!order.isEmpty()) {
             final int themeIndex = order.get(((launch % order.size()) + order.size()) % order.size());
             QuranThemes.Theme theme = QuranThemes.themes().get(themeIndex);
@@ -130,7 +149,10 @@ public final class QuranHomeBlock {
             TextView other = text(ctx, "موضوع آخر", 15, 0xFF2A7771, true);
             other.setGravity(Gravity.CENTER);
             other.setPadding(0, dp(ctx, 12), 0, dp(ctx, 12));
-            other.setOnClickListener(v -> build(ctx, box, d, db, files, bookmarks, quranInfo, launch + 1));
+            other.setOnClickListener(v -> {
+                sp.edit().putInt(K_THEME_STEP, launch + 1).apply(); // بيفضل محفوظ لحد التبديل الجاي
+                build(ctx, box, d, db, files, bookmarks, quranInfo);
+            });
             add(box, other, 4);
         }
     }
