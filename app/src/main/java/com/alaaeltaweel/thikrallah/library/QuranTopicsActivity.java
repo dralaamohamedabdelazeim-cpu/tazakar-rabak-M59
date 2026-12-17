@@ -24,8 +24,6 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import com.alaaeltaweel.thikrallah.Notification.DailyHadithHelper;
-import com.alaaeltaweel.thikrallah.Notification.MyAlarmsManager;
 import com.alaaeltaweel.thikrallah.R;
 import com.alaaeltaweel.thikrallah.cards.CardShare;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.QuranApplication;
@@ -45,9 +43,7 @@ import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.PagerActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.util.QuranFileUtils;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import javax.inject.Inject;
 
@@ -92,6 +88,7 @@ public class QuranTopicsActivity extends AppCompatActivity
     private final CompositeDisposable disposables = new CompositeDisposable();
     private int pageToken = 0;
     private boolean isDaily = false;
+    private int themeOffset = 0; // زرار "موضوع آخر" في قراءة مختارة
     private boolean isHome = false; // الشاشة الرئيسية للقرآن: آية اليوم + سجل القراءة + قراءة مختارة + التذكير
     private int dailyOffset = 0;
 
@@ -205,12 +202,12 @@ public class QuranTopicsActivity extends AppCompatActivity
     }
 
     private void refreshAfterDownload() {
-        if (isHome) {
+        if (current != null) {
+            showTopic(current);
+        } else if (isHome) {
             showHome();
         } else if (isDaily) {
             showDaily();
-        } else if (current != null) {
-            showTopic(current);
         }
     }
 
@@ -464,6 +461,22 @@ public class QuranTopicsActivity extends AppCompatActivity
         }
         addStyleBar(root);
 
+        // 0) موصى به الآن (بيتغير حسب الوقت: صباح / مساء / ليل)
+        String heading = QuranThemes.recommendationHeading();
+        if (heading != null) {
+            root.addView(LibUi.sectionTitle(this, heading));
+            for (final QuranThemes.Item item : QuranThemes.recommendedNow()) {
+                LinearLayout card = newGradientCard(0xFF0B2B2C, 0xFF184D48);
+                card.setClickable(true);
+                TextView t1 = LibUi.text(this, item.title, 19, 0xFFFFFFFF);
+                t1.setTypeface(Typeface.DEFAULT_BOLD);
+                card.addView(t1);
+                card.addView(LibUi.text(this, item.subtitle, 14, 0xFFCFE6DE));
+                card.setOnClickListener(v -> showTopic(item.topic));
+                addWithMargin(root, card, 8);
+            }
+        }
+
         // 1) آية اليوم
         root.addView(LibUi.sectionTitle(this, "آية اليوم"));
         QuranTopicsData.Ref today = dailyRef();
@@ -480,35 +493,51 @@ public class QuranTopicsActivity extends AppCompatActivity
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         loadHistory(historyBox);
 
-        // 3) قراءة مختارة
+        // 3) قراءة مختارة: موضوع بيتغير كل يوم (رقية، رزق، أدعية، أذكار...) + زرار "موضوع آخر"
         root.addView(LibUi.sectionTitle(this, "قراءة مختارة"));
-        QuranTopicsData.Section selected = QuranTopicsData.byId("selected");
-        if (selected != null) {
-            int n = Math.min(4, selected.topics.length);
-            for (int i = 0; i < n; i++) {
-                final QuranTopicsData.Topic t = selected.topics[i];
-                int[][] pal = {{0xFF3D1C1C, 0xFF8A3636}, {0xFF123A5E, 0xFF2373A8},
-                        {0xFF2D1F4F, 0xFF6444A8}, {0xFF14452F, 0xFF2E8B57}};
-                LinearLayout card = newGradientCard(pal[i % pal.length][0], pal[i % pal.length][1]);
-                card.setClickable(true);
-                TextView title = LibUi.text(this, t.title, 19, 0xFFFFFFFF);
-                title.setTypeface(Typeface.DEFAULT_BOLD);
-                card.addView(title);
-                card.addView(LibUi.text(this, refText(t.refs[0]), 13, 0xFFF1DFA6));
-                card.setOnClickListener(v -> openInMushaf(t.refs[0]));
-                addWithMargin(root, card, 8);
-            }
-            LinearLayout all = newCard();
-            all.setClickable(true);
-            all.addView(LibUi.text(this, "عرض كل القراءات المختارة", 16, LibUi.GOLD));
-            all.setOnClickListener(v -> startActivity(new Intent(this, QuranTopicsActivity.class)
-                    .putExtra(EXTRA_SECTION, "selected")));
-            addWithMargin(root, all, 8);
+        final QuranThemes.Theme theme = QuranThemes.themeOfToday(themeOffset);
+        int[][] pal = {{0xFF3D1C1C, 0xFF8A3636}, {0xFF123A5E, 0xFF2373A8},
+                {0xFF2D1F4F, 0xFF6444A8}, {0xFF14452F, 0xFF2E8B57}};
+        int p = Math.abs(theme.title.hashCode()) % pal.length;
+        LinearLayout head = newGradientCard(pal[p][0], pal[p][1]);
+        head.setClickable(true);
+        TextView ht = LibUi.text(this, theme.title, 20, 0xFFFFFFFF);
+        ht.setTypeface(Typeface.DEFAULT_BOLD);
+        head.addView(ht);
+        head.addView(LibUi.text(this, theme.subtitle, 14, 0xFFEFE7CF));
+        head.addView(LibUi.text(this, "اقرأ كل آيات الموضوع (" + ad(theme.refs.length) + " موضع) »",
+                14, 0xFFF1DFA6));
+        head.setOnClickListener(v -> showTopic(theme.asTopic()));
+        addWithMargin(root, head, 8);
+
+        int n = Math.min(3, theme.refs.length);
+        for (int i = 0; i < n; i++) {
+            final QuranTopicsData.Ref ref = theme.refs[i];
+            LinearLayout card = newCard();
+            card.setClickable(true);
+            TextView title = LibUi.text(this, ref.label != null ? ref.label : refText(ref), 17, LibUi.TEXT);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            card.addView(title);
+            card.addView(LibUi.text(this, refText(ref), 13, LibUi.GOLD));
+            card.setOnClickListener(v -> openInMushaf(ref));
+            addWithMargin(root, card, 8);
         }
 
-        // 4) تذكير بالآيات
-        root.addView(LibUi.sectionTitle(this, "تذكير بالآيات"));
-        addAyahReminderCard(root);
+        LinearLayout other = newCard();
+        other.setClickable(true);
+        other.addView(LibUi.text(this, "موضوع آخر", 16, LibUi.GOLD));
+        other.setOnClickListener(v -> {
+            themeOffset++;
+            showHome();
+        });
+        addWithMargin(root, other, 8);
+
+        LinearLayout all = newCard();
+        all.setClickable(true);
+        all.addView(LibUi.text(this, "عرض كل القراءات المختارة", 16, LibUi.GOLD));
+        all.setOnClickListener(v -> startActivity(new Intent(this, QuranTopicsActivity.class)
+                .putExtra(EXTRA_SECTION, "selected")));
+        addWithMargin(root, all, 8);
     }
 
     private void loadHistory(final LinearLayout box) {
@@ -570,54 +599,11 @@ public class QuranTopicsActivity extends AppCompatActivity
         }
     }
 
-    /** مفتاح تشغيل/إيقاف نوع "آية" في الفوائد اليومية (نفس إعدادات التنبيهات الموجودة). */
-    private void addAyahReminderCard(LinearLayout root) {
-        final android.content.SharedPreferences sp =
-                android.preference.PreferenceManager.getDefaultSharedPreferences(this);
-        boolean on = sp.getBoolean(DailyHadithHelper.K_ENABLED, true)
-                && DailyHadithHelper.enabledTypes(sp).contains(DailyHadithHelper.T_AYAH);
-
-        LinearLayout card = newCard();
-        TextView title = LibUi.text(this, "ذكّرني بآية خلال اليوم", 17, LibUi.TEXT);
-        card.addView(title);
-        card.addView(LibUi.text(this,
-                "هتوصلك آية في أوقات متفرقة بعيد عن أوقات الصلاة. عدد التنبيهات وأوقاتها من إعدادات الفوائد اليومية.",
-                13, LibUi.GREY));
-        final android.widget.Switch sw = new android.widget.Switch(this);
-        sw.setText(on ? "مفعّل" : "متوقف");
-        sw.setTextColor(LibUi.TEXT);
-        sw.setChecked(on);
-        sw.setOnCheckedChangeListener((btn, checked) -> {
-            Set<String> types = new HashSet<>(DailyHadithHelper.enabledTypes(sp));
-            if (checked) {
-                types.add(DailyHadithHelper.T_AYAH);
-            } else {
-                types.remove(DailyHadithHelper.T_AYAH);
-            }
-            android.content.SharedPreferences.Editor ed = sp.edit();
-            ed.putStringSet(DailyHadithHelper.K_TYPES, types);
-            if (checked) {
-                ed.putBoolean(DailyHadithHelper.K_ENABLED, true);
-            }
-            ed.apply();
-            sw.setText(checked ? "مفعّل" : "متوقف");
-            try {
-                new MyAlarmsManager(getApplicationContext()).UpdateAllApplicableAlarms();
-            } catch (Exception ignored) {
-                // الإعداد اتحفظ، والتنبيهات هتتظبط عند أول إعادة جدولة
-            }
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = LibUi.dp(this, 8);
-        card.addView(sw, lp);
-        addWithMargin(root, card, 0);
-    }
-
     private static final int PAGE_SIZE = 30;
 
     private void showTopic(QuranTopicsData.Topic t) {
         current = t;
+        fxIndex = 0;
         LinearLayout root = newPage(t.title);
         if (!quranFileUtils.hasArabicSearchDatabase(this)) {
             addDownloadBanner(root);
@@ -908,7 +894,11 @@ public class QuranTopicsActivity extends AppCompatActivity
     @Override
     public void onBackPressed() {
         if (current != null) {
-            showTopics();
+            if (isHome) {
+                showHome();
+            } else {
+                showTopics();
+            }
         } else {
             super.onBackPressed();
         }
