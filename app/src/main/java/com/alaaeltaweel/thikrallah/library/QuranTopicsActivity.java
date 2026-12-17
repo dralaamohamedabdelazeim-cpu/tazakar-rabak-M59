@@ -5,13 +5,17 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -63,7 +67,13 @@ public class QuranTopicsActivity extends AppCompatActivity
     private QuranTopicsData.Section section;
     private QuranTopicsData.Topic current; // null = قايمة المواضيع
     private String[] suraNames;
-    private Typeface ayahFont;
+    private Typeface hafsFont;
+    private Typeface naskhFont;
+    private int ayahSize = 24;
+    private String fontKey = "hafs";
+    private boolean sortAlpha = false;
+    private String query = "";
+    private static final String PREFS = "quran_topics_prefs";
     private final CompositeDisposable disposables = new CompositeDisposable();
     private int pageToken = 0;
     private boolean isDaily = false;
@@ -77,16 +87,19 @@ public class QuranTopicsActivity extends AppCompatActivity
         String sectionId = getIntent().getStringExtra(EXTRA_SECTION);
         isDaily = "daily".equals(sectionId);
         section = QuranTopicsData.byId(sectionId);
+        if (section != null && "prophets".equals(section.id)) {
+            try {
+                section = QuranTopicsData.withAllProphets(section, readAsset("quran_prophets.json"));
+            } catch (Exception e) {
+                // لو الملف مش موجود نكمل بالقايمة المختصرة اللي في الكود
+            }
+        }
         if (section == null && !isDaily) {
             finish();
             return;
         }
         suraNames = getResources().getStringArray(R.array.sura_names);
-        try {
-            ayahFont = Typeface.createFromAsset(getAssets(), "uthmanic_hafs_ver12.otf");
-        } catch (Exception e) {
-            ayahFont = null;
-        }
+        loadPrefs();
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
@@ -230,7 +243,82 @@ public class QuranTopicsActivity extends AppCompatActivity
         current = null;
         LinearLayout root = newPage(section.title);
         root.addView(LibUi.text(this, section.intro, 15, LibUi.GREY));
-        for (final QuranTopicsData.Topic t : section.topics) {
+        root.addView(LibUi.text(this, ad(section.topics.length) + " موضوع", 13, LibUi.GOLD));
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        LibUi.rtl(bar);
+        final LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        LibUi.rtl(list);
+
+        final EditText box = new EditText(this);
+        box.setHint("ابحث في المواضيع…");
+        box.setSingleLine(true);
+        box.setTextColor(LibUi.TEXT);
+        box.setHintTextColor(LibUi.GREY);
+        box.setTextSize(15);
+        box.setText(query);
+        GradientDrawable boxBg = new GradientDrawable();
+        boxBg.setColor(LibUi.PANEL_BG);
+        boxBg.setCornerRadius(LibUi.dp(this, 10));
+        box.setBackground(boxBg);
+        int bp = LibUi.dp(this, 10);
+        box.setPadding(bp, bp, bp, bp);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, LibUi.dp(this, 46), 2.2f);
+        blp.setMargins(LibUi.dp(this, 3), 0, LibUi.dp(this, 3), 0);
+        bar.addView(box, blp);
+        final Button sortBtn = smallButton(sortAlpha ? "ترتيب: أ-ي" : "ترتيب: الأصلي", null);
+        sortBtn.setOnClickListener(v -> {
+            sortAlpha = !sortAlpha;
+            sortBtn.setText(sortAlpha ? "ترتيب: أ-ي" : "ترتيب: الأصلي");
+            renderTopicList(list);
+        });
+        bar.addView(sortBtn);
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barLp.topMargin = LibUi.dp(this, 10);
+        root.addView(bar, barLp);
+        root.addView(list, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        box.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int st, int c, int af) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int st, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                query = s.toString();
+                renderTopicList(list);
+            }
+        });
+        renderTopicList(list);
+    }
+
+    private void renderTopicList(LinearLayout list) {
+        list.removeAllViews();
+        String q = normalize(query);
+        ArrayList<QuranTopicsData.Topic> shown = new ArrayList<>();
+        for (QuranTopicsData.Topic t : section.topics) {
+            if (q.isEmpty() || normalize(t.title).contains(q)
+                    || (t.en != null && t.en.toLowerCase().contains(q))) {
+                shown.add(t);
+            }
+        }
+        if (sortAlpha) {
+            final java.text.Collator col = java.text.Collator.getInstance(new java.util.Locale("ar"));
+            java.util.Collections.sort(shown, (x, y) -> col.compare(normalize(x.title), normalize(y.title)));
+        }
+        if (shown.isEmpty()) {
+            list.addView(LibUi.text(this, "لا توجد نتائج", 15, LibUi.GREY));
+            return;
+        }
+        for (final QuranTopicsData.Topic t : shown) {
             LinearLayout card = newCard();
             card.setClickable(true);
             TextView title = LibUi.text(this, t.title, 19, LibUi.TEXT);
@@ -238,8 +326,31 @@ public class QuranTopicsActivity extends AppCompatActivity
             card.addView(title);
             card.addView(LibUi.text(this, subtitle(t), 14, LibUi.GREY));
             card.setOnClickListener(v -> showTopic(t));
-            addWithMargin(root, card, 10);
+            addWithMargin(list, card, 10);
         }
+    }
+
+    /** توحيد الحروف وإزالة التشكيل عشان البحث يلاقي بأي كتابة. */
+    private static String normalize(String s) {
+        if (s == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if ((c >= '\u064B' && c <= '\u065F') || c == '\u0670' || c == '\u0640') {
+                continue;
+            }
+            if (c == '\u0623' || c == '\u0625' || c == '\u0622' || c == '\u0671') {
+                c = '\u0627';
+            } else if (c == '\u0649' || c == '\u06CC') {
+                c = '\u064A';
+            } else if (c == '\u0629') {
+                c = '\u0647';
+            }
+            sb.append(Character.toLowerCase(c));
+        }
+        return sb.toString().trim();
     }
 
     private void showDaily() {
@@ -252,6 +363,7 @@ public class QuranTopicsActivity extends AppCompatActivity
         if (!quranFileUtils.hasArabicSearchDatabase(this)) {
             addDownloadBanner(root);
         }
+        addStyleBar(root);
         List<QuranTopicsData.DailyEntry> pool = QuranTopicsData.dailyPool();
         if (pool.isEmpty()) {
             return;
@@ -270,14 +382,50 @@ public class QuranTopicsActivity extends AppCompatActivity
         addWithMargin(root, card, 10);
     }
 
+    private static final int PAGE_SIZE = 30;
+
     private void showTopic(QuranTopicsData.Topic t) {
         current = t;
         LinearLayout root = newPage(t.title);
         if (!quranFileUtils.hasArabicSearchDatabase(this)) {
             addDownloadBanner(root);
         }
-        for (QuranTopicsData.Ref ref : t.refs) {
-            addRefCard(root, ref);
+        addStyleBar(root);
+        root.addView(LibUi.text(this, ad(t.refs.length) + " موضع", 13, LibUi.GOLD));
+        addRefCards(root, t, 0);
+    }
+
+    /** المواضيع الطويلة (زي موسى) بتتعرض على دفعات عشان الشاشة ما تتقلش. */
+    private void addRefCards(final LinearLayout root, final QuranTopicsData.Topic t, int start) {
+        int end = Math.min(t.refs.length, start + PAGE_SIZE);
+        for (int i = start; i < end; i++) {
+            addRefCard(root, t.refs[i]);
+        }
+        if (end < t.refs.length) {
+            final int next = end;
+            final LinearLayout more = newCard();
+            more.setClickable(true);
+            more.addView(LibUi.text(this, "عرض المزيد (" + ad(t.refs.length - end) + " متبقي)", 17, LibUi.TEXT));
+            more.setOnClickListener(v -> {
+                root.removeView(more);
+                addRefCards(root, t, next);
+            });
+            addWithMargin(root, more, 10);
+        }
+    }
+
+    private String readAsset(String name) throws java.io.IOException {
+        java.io.InputStream in = getAssets().open(name);
+        try {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+            }
+            return bos.toString("UTF-8");
+        } finally {
+            in.close();
         }
     }
 
@@ -366,14 +514,18 @@ public class QuranTopicsActivity extends AppCompatActivity
             }
             sb.append(text).append(" \uFD3F").append(ad(q.getAyah())).append("\uFD3E");
         }
-        loaded[0] = sb.toString();
+        Typeface font = currentFont();
+        Paint probe = new Paint();
+        if (font != null) {
+            probe.setTypeface(font);
+            target.setTypeface(font);
+        }
+        // تنظيف الحروف اللي الخط مش بيعرضها (بتظهر كدايرة منقطة)
+        loaded[0] = QuranTextFix.clean(sb.toString(), probe);
         target.setText(loaded[0]);
         target.setTextColor(LibUi.TEXT);
-        target.setTextSize(24);
+        target.setTextSize(ayahSize);
         target.setLineSpacing(0f, 1.3f);
-        if (ayahFont != null) {
-            target.setTypeface(ayahFont);
-        }
     }
 
     private void openInMushaf(QuranTopicsData.Ref ref) {
@@ -388,13 +540,69 @@ public class QuranTopicsActivity extends AppCompatActivity
 
     // ---------------------------------------------------------------- أدوات
 
+    // ---------------------------------------------------------------- الخط والحجم
+
+    private void loadPrefs() {
+        android.content.SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        ayahSize = sp.getInt("size", 24);
+        fontKey = sp.getString("font", "hafs");
+    }
+
+    private void stylePrefsChanged() {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt("size", ayahSize).putString("font", fontKey).apply();
+        refreshAfterDownload();
+    }
+
+    private Typeface currentFont() {
+        try {
+            if ("naskh".equals(fontKey)) {
+                if (naskhFont == null) {
+                    naskhFont = Typeface.createFromAsset(getAssets(), "fonts/scheherazade_new.ttf");
+                }
+                return naskhFont;
+            }
+            if (hafsFont == null) {
+                hafsFont = Typeface.createFromAsset(getAssets(), "fonts/uthmanic_hafs.ttf");
+            }
+            return hafsFont;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** شريط تكبير/تصغير الخط وتبديل نوعه (بيتحفظ). */
+    private void addStyleBar(LinearLayout root) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LibUi.rtl(row);
+        row.addView(smallButton("أ+", v -> {
+            ayahSize = Math.min(40, ayahSize + 2);
+            stylePrefsChanged();
+        }));
+        row.addView(smallButton("أ-", v -> {
+            ayahSize = Math.max(18, ayahSize - 2);
+            stylePrefsChanged();
+        }));
+        row.addView(smallButton("naskh".equals(fontKey) ? "الخط: نسخ" : "الخط: عثماني", v -> {
+            fontKey = "naskh".equals(fontKey) ? "hafs" : "naskh";
+            stylePrefsChanged();
+        }));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = LibUi.dp(this, 8);
+        root.addView(row, lp);
+    }
+
     private Button smallButton(String title, android.view.View.OnClickListener l) {
         Button b = LibUi.button(this, title);
         b.setTextSize(13);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LibUi.dp(this, 44), 1f);
         lp.setMargins(LibUi.dp(this, 3), 0, LibUi.dp(this, 3), 0);
         b.setLayoutParams(lp);
-        b.setOnClickListener(l);
+        if (l != null) {
+            b.setOnClickListener(l);
+        }
         return b;
     }
 
@@ -408,25 +616,33 @@ public class QuranTopicsActivity extends AppCompatActivity
     }
 
     private String subtitle(QuranTopicsData.Topic t) {
+        QuranTopicsData.Ref[] src = t.subRefs != null ? t.subRefs : t.refs;
         ArrayList<String> names = new ArrayList<>();
-        for (QuranTopicsData.Ref r : t.refs) {
+        for (QuranTopicsData.Ref r : src) {
             String n = suraName(r.sura);
             if (!names.contains(n)) {
                 names.add(n);
             }
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append("عدد المواضع: ").append(ad(t.refs.length)).append(" — في ");
-        for (int i = 0; i < Math.min(2, names.size()); i++) {
-            if (i > 0) {
-                sb.append("، ");
-            }
-            sb.append(names.get(i));
-        }
+        String where = "في " + names.get(0);
         if (names.size() > 2) {
-            sb.append(" و").append(ad(names.size() - 2)).append(" أخرى");
+            where += " و " + ad(names.size() - 1) + " أخرى";
         }
-        return sb.toString();
+        if (t.en != null) {
+            return "English : " + t.en + "\n" + where;
+        }
+        int count = t.refs.length;
+        String countText;
+        if (count == 1) {
+            countText = ad(1) + " موضع";
+        } else if (count == 2) {
+            countText = ad(2) + " موضعان";
+        } else if (count <= 10) {
+            countText = ad(count) + " مواضع";
+        } else {
+            countText = ad(count) + " موضعًا";
+        }
+        return countText + "\n" + where;
     }
 
     private static String fullText(String text, String ref) {
