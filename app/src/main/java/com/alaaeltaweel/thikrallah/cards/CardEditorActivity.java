@@ -132,8 +132,7 @@ public class CardEditorActivity extends AppCompatActivity {
                 state.details = getIntent().getStringExtra(EXTRA_CUSTOM_DETAILS);
                 if (state.headline == null) state.headline = "";
                 if (state.details == null) state.details = "";
-                // الآيات بتتكتب بالخط العثماني تلقائياً (النص بيبدأ بقوس الآية)
-                if (customBody.trim().startsWith("\uFD3F")) state.fontIndex = 1;
+                // الآيات بتفضل بخط القالب (نسخ)، والعثماني بيتختار يدوي من الزرار
             }
         }
 
