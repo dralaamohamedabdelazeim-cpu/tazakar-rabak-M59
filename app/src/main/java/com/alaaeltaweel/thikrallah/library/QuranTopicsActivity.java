@@ -253,7 +253,47 @@ public class QuranTopicsActivity extends AppCompatActivity
         return card;
     }
 
+    /** كارت بخلفية متدرجة (للشاشة الرئيسية). */
+    private LinearLayout newGradientCard(int c1, int c2) {
+        LinearLayout card = newCard();
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{c1, c2});
+        bg.setCornerRadius(LibUi.dp(this, 16));
+        card.setBackground(bg);
+        card.setElevation(LibUi.dp(this, 3));
+        return card;
+    }
+
+    private int fxIndex = 0;
+
+    /** حركة دخول (ظهور + طلوع خفيف واحد ورا التاني) وتأثير ضغط. بتشتغل في الشاشة الرئيسية بس. */
+    private void fx(final android.view.View v) {
+        if (!isHome) {
+            return;
+        }
+        int i = Math.min(fxIndex++, 8);
+        v.setAlpha(0f);
+        v.setTranslationY(LibUi.dp(this, 24));
+        v.animate().alpha(1f).translationY(0f)
+                .setStartDelay(i * 70L).setDuration(320L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+        if (v.isClickable()) {
+            v.setOnTouchListener((view, e) -> {
+                int a = e.getAction();
+                if (a == android.view.MotionEvent.ACTION_DOWN) {
+                    view.animate().scaleX(0.97f).scaleY(0.97f).setStartDelay(0L).setDuration(90L).start();
+                } else if (a == android.view.MotionEvent.ACTION_UP
+                        || a == android.view.MotionEvent.ACTION_CANCEL) {
+                    view.animate().scaleX(1f).scaleY(1f).setStartDelay(0L).setDuration(120L).start();
+                }
+                return false; // نسيب الضغط يكمّل للـ onClick
+            });
+        }
+    }
+
     private void addWithMargin(LinearLayout root, LinearLayout card, int topDp) {
+        fx(card);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = LibUi.dp(this, topDp);
@@ -417,6 +457,7 @@ public class QuranTopicsActivity extends AppCompatActivity
 
     private void showHome() {
         current = null;
+        fxIndex = 0;
         LinearLayout root = newPage("القرآن الكريم");
         if (!quranFileUtils.hasArabicSearchDatabase(this)) {
             addDownloadBanner(root);
@@ -427,7 +468,7 @@ public class QuranTopicsActivity extends AppCompatActivity
         root.addView(LibUi.sectionTitle(this, "آية اليوم"));
         QuranTopicsData.Ref today = dailyRef();
         if (today != null) {
-            addRefCard(root, today);
+            addRefCard(root, today, true);
         }
 
         // 2) سجل القراءة (بيتحمّل من قاعدة الصفحات الأخيرة في الخلفية)
@@ -446,12 +487,14 @@ public class QuranTopicsActivity extends AppCompatActivity
             int n = Math.min(4, selected.topics.length);
             for (int i = 0; i < n; i++) {
                 final QuranTopicsData.Topic t = selected.topics[i];
-                LinearLayout card = newCard();
+                int[][] pal = {{0xFF3D1C1C, 0xFF8A3636}, {0xFF123A5E, 0xFF2373A8},
+                        {0xFF2D1F4F, 0xFF6444A8}, {0xFF14452F, 0xFF2E8B57}};
+                LinearLayout card = newGradientCard(pal[i % pal.length][0], pal[i % pal.length][1]);
                 card.setClickable(true);
-                TextView title = LibUi.text(this, t.title, 18, LibUi.TEXT);
+                TextView title = LibUi.text(this, t.title, 19, 0xFFFFFFFF);
                 title.setTypeface(Typeface.DEFAULT_BOLD);
                 card.addView(title);
-                card.addView(LibUi.text(this, refText(t.refs[0]), 13, LibUi.GOLD));
+                card.addView(LibUi.text(this, refText(t.refs[0]), 13, 0xFFF1DFA6));
                 card.setOnClickListener(v -> openInMushaf(t.refs[0]));
                 addWithMargin(root, card, 8);
             }
@@ -619,18 +662,27 @@ public class QuranTopicsActivity extends AppCompatActivity
     }
 
     private void addRefCard(LinearLayout root, final QuranTopicsData.Ref ref) {
-        LinearLayout card = newCard();
+        addRefCard(root, ref, false);
+    }
+
+    private void addRefCard(LinearLayout root, final QuranTopicsData.Ref ref, boolean hero) {
+        LinearLayout card = hero ? newGradientCard(0xFF0F3D3E, 0xFF1F7A63) : newCard();
+        final int softGold = 0xFFF1DFA6;
 
         if (ref.label != null) {
-            TextView label = LibUi.text(this, ref.label, 16, LibUi.GOLD);
+            TextView label = LibUi.text(this, ref.label, 16, hero ? softGold : LibUi.GOLD);
             label.setTypeface(Typeface.DEFAULT_BOLD);
             card.addView(label);
         }
         final String refText = refText(ref);
-        TextView head = LibUi.text(this, refText, 15, LibUi.GOLD);
+        TextView head = LibUi.text(this, refText, 15, hero ? softGold : LibUi.GOLD);
         card.addView(head);
 
-        final TextView ayahTv = LibUi.text(this, "جارٍ تحميل نص الآية…", 14, LibUi.GREY);
+        final TextView ayahTv = LibUi.text(this, "جارٍ تحميل نص الآية…", 14,
+                hero ? 0xFFCFE6DE : LibUi.GREY);
+        if (hero) {
+            ayahTv.setTag("hero");
+        }
         ayahTv.setPadding(0, LibUi.dp(this, 8), 0, LibUi.dp(this, 8));
         card.addView(ayahTv);
 
@@ -712,8 +764,12 @@ public class QuranTopicsActivity extends AppCompatActivity
         // تنظيف الحروف اللي الخط مش بيعرضها (بتظهر كدايرة منقطة)
         loaded[0] = QuranTextFix.clean(sb.toString(), probe);
         target.setText(loaded[0]);
-        target.setTextColor(LibUi.TEXT);
-        target.setTextSize(ayahSize);
+        boolean hero = "hero".equals(target.getTag());
+        target.setTextColor(hero ? 0xFFFFFFFF : LibUi.TEXT);
+        target.setTextSize(hero ? ayahSize + 2 : ayahSize);
+        if (hero) {
+            target.setGravity(android.view.Gravity.CENTER);
+        }
         target.setLineSpacing(0f, 1.3f);
     }
 
