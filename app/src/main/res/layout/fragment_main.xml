@@ -278,6 +278,16 @@
 
             </LinearLayout>
 
+            <!-- ✅ قرآن اليوم: موصى به الآن + آية اليوم + متابعة القراءة + قراءة مختارة (بيتبدل كل فتحة) -->
+            <LinearLayout
+                android:id="@+id/quran_home_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp" />
+
             <!-- Row 1 -->
             <LinearLayout
                 android:layout_width="match_parent"
