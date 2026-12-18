@@ -131,7 +131,7 @@ public final class QuranHomeBlock {
         }
 
         // 2) قراءة مختارة: صف كروت بتتسحب أفقي (الأول حسب الوقت، وبعدها المواضيع بالدوران)
-        box.addView(heading(ctx, "قراءة مختارة", cGold));
+        box.addView(heading(ctx, "من القرآن الكريم", cGold));
         HorizontalScrollView hs = new HorizontalScrollView(ctx);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setClipToPadding(false);
@@ -155,33 +155,17 @@ public final class QuranHomeBlock {
                             .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
                             .putExtra(QuranTopicsActivity.EXTRA_THEME_INDEX, themeIndex))));
         }
+        for (QuranTopicsData.Section sc : QuranTopicsData.SECTIONS) {
+            if ("selected".equals(sc.id)) { // نفس فكرة المواضيع اللي فوق
+                continue;
+            }
+            final String id = sc.id;
+            strip.addView(stripCard(ctx, sc.title, sc.intro, v ->
+                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
+                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, id))));
+        }
         box.addView(hs, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // 3) أقسام القرآن: شبكة من عمودين
-        box.addView(heading(ctx, "أقسام القرآن", cGold));
-        java.util.ArrayList<QuranTopicsData.Section> secList = new java.util.ArrayList<>();
-        for (QuranTopicsData.Section sc : QuranTopicsData.SECTIONS) {
-            if (!"selected".equals(sc.id)) { // موجودة فوق في "قراءة مختارة"
-                secList.add(sc);
-            }
-        }
-        QuranTopicsData.Section[] secs = secList.toArray(new QuranTopicsData.Section[0]);
-        for (int i = 0; i < secs.length; i += 2) {
-            LinearLayout line = new LinearLayout(ctx);
-            line.setOrientation(LinearLayout.HORIZONTAL);
-            for (int j = i; j < i + 2; j++) {
-                if (j < secs.length) {
-                    final String id = secs[j].id;
-                    String title = secs[j].title;
-                    line.addView(tile(ctx, title, v -> ctx.startActivity(
-                            new Intent(ctx, QuranTopicsActivity.class)
-                                    .putExtra(QuranTopicsActivity.EXTRA_SECTION, id))));
-                }
-            }
-            box.addView(line, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
 
         // ظهور هادي
         box.setAlpha(0f);
@@ -217,23 +201,6 @@ public final class QuranHomeBlock {
         lp.setMargins(dp(ctx, 4), 0, dp(ctx, 4), 0);
         c.setLayoutParams(lp);
         return c;
-    }
-
-    /** مربع قسم في الشبكة: نص بس بنفس الإطار والألوان. */
-    private static View tile(Context ctx, String title, View.OnClickListener l) {
-        TextView t = text(ctx, title, 14, color(ctx, R.color.text_primary), true);
-        t.setGravity(Gravity.CENTER);
-        t.setMaxLines(2);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setBackgroundResource(R.drawable.date_card_bg);
-        t.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8));
-        t.setClickable(true);
-        t.setFocusable(true);
-        t.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(ctx, 60), 1f);
-        lp.setMargins(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
-        t.setLayoutParams(lp);
-        return t;
     }
 
     private static void openDaily(Context ctx) {
