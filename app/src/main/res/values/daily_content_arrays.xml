@@ -21,11 +21,13 @@
         <item>أسماء الله الحسنى</item>
         <item>الأدعية والأذكار</item>
         <item>الآيات</item>
+        <item>آيات مختارة بالموضوع</item>
     </string-array>
     <string-array name="DailyContentTypeValues">
         <item>hadith</item>
         <item>names</item>
         <item>dua</item>
         <item>ayah</item>
+        <item>topic</item>
     </string-array>
 </resources>
