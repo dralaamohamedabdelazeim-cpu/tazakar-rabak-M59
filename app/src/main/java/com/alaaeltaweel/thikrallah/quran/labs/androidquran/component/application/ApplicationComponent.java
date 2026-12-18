@@ -1,6 +1,8 @@
 package com.alaaeltaweel.thikrallah.quran.labs.androidquran.component.application;
 
 import com.alaaeltaweel.thikrallah.quran.common.networking.NetworkModule;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.model.translation.ArabicDatabaseUtils;
+import com.alaaeltaweel.thikrallah.quran.labs.androidquran.util.QuranFileUtils;
 import com.alaaeltaweel.thikrallah.quran.data.page.provider.QuranPageModule;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.QuranDataActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.QuranForwarderActivity;
@@ -59,6 +61,9 @@ public interface ApplicationComponent {
   void inject(QuranForwarderActivity quranForwarderActivity);
   void inject(SearchActivity searchActivity);
   void inject(QuranTopicsActivity quranTopicsActivity);
+  // بيستخدمهم إشعار فوائد اليوم عشان يقرأ نص الآيات المختارة
+  ArabicDatabaseUtils arabicDatabaseUtils();
+  QuranFileUtils quranFileUtils();
   void inject(PageSelectActivity pageSelectActivity);
 
   // fragments
