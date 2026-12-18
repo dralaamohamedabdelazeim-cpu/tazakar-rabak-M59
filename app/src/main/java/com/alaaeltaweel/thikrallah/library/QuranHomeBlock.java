@@ -93,7 +93,7 @@ public final class QuranHomeBlock {
 
         final List<QuranThemes.Item> recs = QuranThemes.recommendedNow(ctx);
 
-        // 1) كارت واحد: آية اليوم + تابع القراءة
+        // 1) كارت واحد: صفحات الأذكار حسب الوقت + فائدة اليوم
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.date_card_bg);
@@ -145,20 +145,6 @@ public final class QuranHomeBlock {
             });
             card.addView(dots, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-
-        final LinearLayout contBox = new LinearLayout(ctx);
-        contBox.setOrientation(LinearLayout.VERTICAL);
-        card.addView(divider(ctx, cGold));
-        card.addView(contBox, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (bookmarks != null && quranInfo != null) {
-            d.add(Single.fromCallable(() -> bookmarks.getRecentPages())
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(
-                            pages -> showContinue(ctx, contBox, pages, quranInfo),
-                            err -> { }));
         }
 
         // 2) قراءة مختارة: صف كروت بتتسحب أفقي (الأول حسب الوقت، وبعدها المواضيع بالدوران)
@@ -245,6 +231,37 @@ public final class QuranHomeBlock {
         });
         box.addView(hs, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // "تابع القراءة": آخر صفحة فتحتها في المصحف، كارت أول الشريط (بيظهر لما يتحمل)
+        if (bookmarks != null && quranInfo != null) {
+            d.add(Single.fromCallable(() -> bookmarks.getRecentPages())
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(pages -> {
+                        if (pages == null || pages.isEmpty()) {
+                            return;
+                        }
+                        final int page = pages.get(0).getPage();
+                        int[] bounds = quranInfo.getPageBounds(page);
+                        String[] names = ctx.getResources().getStringArray(R.array.sura_names);
+                        String sura = (bounds[0] >= 1 && bounds[0] <= names.length)
+                                ? names[bounds[0] - 1] : String.valueOf(bounds[0]);
+                        strip.addView(stripCard(ctx, "تابع القراءة",
+                                "سورة " + sura + " — صفحة " + ad(page), v -> {
+                                    try {
+                                        ctx.startActivity(new Intent(ctx, PagerActivity.class)
+                                                .putExtra("page", page));
+                                    } catch (Exception ignored) {
+                                        // المصحف مش متاح دلوقتي
+                                    }
+                                }), 0);
+                        hs.post(() -> {
+                            View f = strip.getChildAt(Math.min(start + 1, strip.getChildCount() - 1));
+                            hs.scrollTo(f.getLeft() + f.getWidth() / 2 - hs.getWidth() / 2, 0);
+                            highlightCenter(hs, strip);
+                        });
+                    }, err -> { }));
+        }
 
         // ظهور هادي
         box.setAlpha(0f);
@@ -551,25 +568,6 @@ public final class QuranHomeBlock {
     private static void openDaily(Context ctx) {
         ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
                 .putExtra(QuranTopicsActivity.EXTRA_SECTION, "daily"));
-    }
-
-    private static void showContinue(final Context ctx, LinearLayout box, List<RecentPage> pages,
-                                     QuranInfo quranInfo) {
-        box.removeAllViews();
-        if (pages == null || pages.isEmpty()) {
-            return;
-        }
-        final int page = pages.get(0).getPage();
-        int[] b = quranInfo.getPageBounds(page);
-        String[] names = ctx.getResources().getStringArray(R.array.sura_names);
-        String sura = (b[0] >= 1 && b[0] <= names.length) ? names[b[0] - 1] : String.valueOf(b[0]);
-        box.addView(row(ctx, "تابع القراءة", "سورة " + sura + " — صفحة " + ad(page), v -> {
-            try {
-                ctx.startActivity(new Intent(ctx, PagerActivity.class).putExtra("page", page));
-            } catch (Exception ignored) {
-                // المصحف مش متاح دلوقتي
-            }
-        }));
     }
 
     // ---------------------------------------------------------------- أدوات
