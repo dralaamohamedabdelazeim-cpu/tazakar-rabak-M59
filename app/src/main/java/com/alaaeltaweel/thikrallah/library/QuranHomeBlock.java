@@ -99,30 +99,30 @@ public final class QuranHomeBlock {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // صفحات بتتسحب جنب بعض: الأذكار حسب الوقت الأول (لو في وقتها)، وآية اليوم بعدها
-        final List<View> pages = new java.util.ArrayList<>();
+        final List<View> slides = new java.util.ArrayList<>();
         for (int i = 0; i < recs.size(); i++) {
             final int index = i;
             QuranThemes.Item it = recs.get(i);
             QuranTopicsData.Ref first = it.topic.refs.length > 0 ? it.topic.refs[0] : null;
-            pages.add(ayahPage(ctx, it.title, "اقرأ الكل ‹", first, true, d, db, files, v ->
+            slides.add(ayahPage(ctx, it.title, "اقرأ الكل ‹", first, true, d, db, files, v ->
                     ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
                             .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
                             .putExtra(QuranTopicsActivity.EXTRA_REC_INDEX, index))));
         }
-        pages.add(ayahPage(ctx, "آية اليوم", null, DailyAyahCard.todayRef(), false, d, db, files,
+        slides.add(ayahPage(ctx, "آية اليوم", null, DailyAyahCard.todayRef(), false, d, db, files,
                 v -> openDaily(ctx)));
 
         final WrapPager pager = new WrapPager(ctx);
-        pager.setOffscreenPageLimit(pages.size());
-        pager.setAdapter(new ViewsAdapter(pages));
+        pager.setOffscreenPageLimit(slides.size());
+        pager.setAdapter(new ViewsAdapter(slides));
         card.addView(pager, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        if (pages.size() > 1) {
+        if (slides.size() > 1) {
             final LinearLayout dots = new LinearLayout(ctx);
             dots.setOrientation(LinearLayout.HORIZONTAL);
             dots.setGravity(Gravity.CENTER);
-            final TextView[] dv = new TextView[pages.size()];
+            final TextView[] dv = new TextView[slides.size()];
             for (int i = 0; i < dv.length; i++) {
                 dv[i] = text(ctx, "●", 9, cGold, false);
                 dv[i].setPadding(dp(ctx, 3), dp(ctx, 4), dp(ctx, 3), 0);
