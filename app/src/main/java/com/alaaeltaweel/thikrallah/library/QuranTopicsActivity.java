@@ -853,7 +853,14 @@ public class QuranTopicsActivity extends AppCompatActivity
     private Button smallButton(String title, android.view.View.OnClickListener l) {
         Button b = LibUi.button(this, title);
         b.setTextSize(13);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LibUi.dp(this, 44), 1f);
+        // سطر واحد من غير قص: "في المصحف" أطول من الباقي فبياخد عرض أكبر
+        b.setSingleLine(true);
+        b.setAllCaps(false);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(LibUi.dp(this, 6), 0, LibUi.dp(this, 6), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LibUi.dp(this, 44),
+                title.length() > 6 ? 1.8f : 1f);
         lp.setMargins(LibUi.dp(this, 3), 0, LibUi.dp(this, 3), 0);
         b.setLayoutParams(lp);
         if (l != null) {
