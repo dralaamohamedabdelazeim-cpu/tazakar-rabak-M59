@@ -166,9 +166,9 @@ final class QuranThemes {
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (h >= 19 || h < 4) {
             return "موصى به الليلة";
-        } else if (evening) {
+        } else if (h >= 15) {
             return "موصى به هذا المساء";
-        } else if (morning) {
+        } else if (h >= 4 && h < 11) {
             return "موصى به هذا الصباح";
         }
         return null;
