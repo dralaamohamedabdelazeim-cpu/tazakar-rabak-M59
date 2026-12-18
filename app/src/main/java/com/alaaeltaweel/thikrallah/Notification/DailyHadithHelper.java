@@ -85,7 +85,8 @@ public class DailyHadithHelper {
     public static final String T_NAMES = "names";
     public static final String T_DUA = "dua";
     public static final String T_AYAH = "ayah";
-    private static final String[] TYPES = {T_HADITH, T_NAMES, T_DUA, T_AYAH};
+    public static final String T_TOPIC = "topic";     // آية مختارة بالموضوع (من قاعدة نص القرآن، من غير إنترنت)
+    private static final String[] TYPES = {T_HADITH, T_NAMES, T_DUA, T_AYAH, T_TOPIC};
 
     private static final String TAG = "DailyContent";
     private static final String HADEETH_BASE = "https://hadeethenc.com/api/v1";
@@ -123,6 +124,19 @@ public class DailyHadithHelper {
         List<String> l = new ArrayList<String>();
         Set<String> chosen = null;
         try { chosen = p.getStringSet(K_TYPES, null); } catch (Exception ignored) { }
+        // النوع الجديد (آيات بالموضوع) اتضاف بعد ما ناس حفظوا اختيارهم: بنفعّله مرة واحدة لمن اختار "الآيات"
+        try {
+            if (!p.getBoolean("dailyContent_topic_added", false)) {
+                SharedPreferences.Editor ed = p.edit().putBoolean("dailyContent_topic_added", true);
+                if (chosen != null && chosen.contains(T_AYAH)) {
+                    Set<String> upd = new HashSet<String>(chosen);
+                    upd.add(T_TOPIC);
+                    ed.putStringSet(K_TYPES, upd);
+                    chosen = upd;
+                }
+                ed.apply();
+            }
+        } catch (Exception ignored) { }
         for (String t : TYPES) {
             if (chosen == null || chosen.contains(t)) l.add(t);   // مفيش اختيار محفوظ = كل الأنواع
         }
@@ -417,11 +431,65 @@ public class DailyHadithHelper {
         return null;
     }
 
+    /**
+     * المحتوى اللي المفروض يكون معروض دلوقتي في الشاشة الرئيسية: نفس آخر إشعار من فوائد اليوم
+     * (حسب عدد المرات والأوقات اللي في الإعدادات). لازم تتنادي من خيط خلفي. بترجّع null لو الفوائد مقفولة.
+     */
+    public static JSONObject currentContent(Context ctx) {
+        try {
+            Context app = ctx.getApplicationContext();
+            SharedPreferences p = prefs(app);
+            if (!p.getBoolean(K_ENABLED, true)) return null;
+            long[] today = timesForDay(app, 0);
+            long now = System.currentTimeMillis();
+            long day = epochDay();
+            int slot = 0;
+            for (int i = 0; i < today.length; i++) {
+                if (today[i] <= now) slot = i + 1;
+            }
+            if (slot == 0) {            // لسه ماجاش أول إشعار النهارده: نفضل على آخر إشعار امبارح
+                day = day - 1;
+                slot = getCount(p);
+            }
+            return peekContent(app, day, slot);
+        } catch (Throwable t) {
+            Log.d(TAG, "currentContent failed: " + t.getMessage());
+            return null;
+        }
+    }
+
+    /** نفس اختيار المحتوى بتاع الإشعار، لكن من غير إنترنت (من المحفوظ أو من المحلي). */
+    private static JSONObject peekContent(Context app, long day, int slot) {
+        SharedPreferences p = prefs(app);
+        List<String> types = enabledTypes(p);
+        if (types.isEmpty()) return null;
+        String type = typeFor(types, day, slot);
+        JSONObject cache = loadCache(app);
+        try {
+            if (isNetworkType(type)) {
+                JSONObject days = cache.optJSONObject("days");
+                JSONObject c = days == null ? null : days.optJSONObject(dayKey(day, slot));
+                if (c != null && type.equals(c.optString("type"))) return c;
+            }
+            JSONObject rec = pickByType(app, cache, type, day, slot, 0);   // deadline 0 = من غير إنترنت
+            if (rec != null) return rec;
+        } catch (Exception ignored) { }
+        for (String t : types) {
+            if (t.equals(type) || isNetworkType(t)) continue;
+            try {
+                JSONObject rec = pickByType(app, cache, t, day, slot, 0);
+                if (rec != null) return rec;
+            } catch (Exception ignored) { }
+        }
+        return null;
+    }
+
     private static JSONObject pickByType(Context app, JSONObject cache, String type, long day, int slot,
                                          long deadline) throws Exception {
         if (T_NAMES.equals(type)) return pickName(app, day, slot);
         if (T_DUA.equals(type)) return pickDua(app, day, slot);
         if (T_AYAH.equals(type)) return pickAyah(day, slot, deadline);
+        if (T_TOPIC.equals(type)) return com.alaaeltaweel.thikrallah.library.QuranTopicPicker.pick(app, day, slot);
         // حديث
         if (isFriday(day)) {
             try {
@@ -878,7 +946,7 @@ public class DailyHadithHelper {
                 int slot = 1;
                 for (String type : enabledTypes(prefs(app))) {
                     String label = T_HADITH.equals(type) ? "حديث" : T_NAMES.equals(type) ? "أسماء الله"
-                            : T_DUA.equals(type) ? "دعاء" : "آية";
+                            : T_DUA.equals(type) ? "دعاء" : T_TOPIC.equals(type) ? "آية بموضوع" : "آية";
                     try {
                         JSONObject cache = loadCache(app);
                         JSONObject rec = pickByType(app, cache, type, day, slot,
@@ -960,6 +1028,12 @@ public class DailyHadithHelper {
             big = source.isEmpty() ? text : text + "\n\n" + source;
             sub = "القرآن الكريم";
             summary = "api.alquran.cloud";
+        } else if (T_TOPIC.equals(type)) {
+            String topic = h.optString("topic", "");
+            title = topic.isEmpty() ? "آية من القرآن الكريم" : "من القرآن: " + topic;
+            big = source.isEmpty() ? text : text + "\n\n" + source;
+            sub = "القرآن الكريم";
+            summary = "آيات مختارة بالموضوع";
         } else {
             boolean friday = h.optBoolean("friday", false);
             title = friday ? "حديث يوم الجمعة" : "حديث اليوم";
