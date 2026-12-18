@@ -87,7 +87,7 @@ public final class QuranHomeBlock {
         final int cText = color(ctx, R.color.text_primary);
         final int cGold = color(ctx, R.color.brand_gold);
 
-        final List<QuranThemes.Item> recs = QuranThemes.recommendedNow();
+        final List<QuranThemes.Item> recs = QuranThemes.recommendedNow(ctx);
 
         // 1) كارت واحد: آية اليوم + تابع القراءة
         LinearLayout card = new LinearLayout(ctx);
@@ -178,7 +178,7 @@ public final class QuranHomeBlock {
                             .putExtra(QuranTopicsActivity.EXTRA_THEME_INDEX, themeIndex)));
         }
         for (QuranTopicsData.Section sc : QuranTopicsData.SECTIONS) {
-            if ("selected".equals(sc.id)) { // نفس فكرة المواضيع اللي فوق
+            if ("selected".equals(sc.id)) { // مش مطلوبة
                 continue;
             }
             entries.add(new Entry(sc.title, sc.intro,

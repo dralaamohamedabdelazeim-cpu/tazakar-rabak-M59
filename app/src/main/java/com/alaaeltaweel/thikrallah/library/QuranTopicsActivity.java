@@ -126,7 +126,7 @@ public class QuranTopicsActivity extends AppCompatActivity
             int rec = getIntent().getIntExtra(EXTRA_REC_INDEX, -1);
             int th = getIntent().getIntExtra(EXTRA_THEME_INDEX, -1);
             if (rec >= 0) {
-                List<QuranThemes.Item> items = QuranThemes.recommendedNow();
+                List<QuranThemes.Item> items = QuranThemes.recommendedNow(this);
                 if (rec < items.size()) {
                     topic = items.get(rec).topic;
                 }
@@ -489,7 +489,7 @@ public class QuranTopicsActivity extends AppCompatActivity
         String heading = QuranThemes.recommendationHeading();
         if (heading != null) {
             root.addView(LibUi.sectionTitle(this, heading));
-            for (final QuranThemes.Item item : QuranThemes.recommendedNow()) {
+            for (final QuranThemes.Item item : QuranThemes.recommendedNow(this)) {
                 LinearLayout card = newGradientCard(0xFF0B2B2C, 0xFF184D48);
                 card.setClickable(true);
                 TextView t1 = LibUi.text(this, item.title, 19, 0xFFFFFFFF);

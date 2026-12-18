@@ -1,5 +1,9 @@
 package com.alaaeltaweel.thikrallah.library;
 
+import android.content.Context;
+
+import com.alaaeltaweel.thikrallah.Utilities.PrayTime;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -162,9 +166,9 @@ final class QuranThemes {
         int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (h >= 19 || h < 4) {
             return "موصى به الليلة";
-        } else if (h >= 15) {
+        } else if (evening) {
             return "موصى به هذا المساء";
-        } else if (h >= 4 && h < 11) {
+        } else if (morning) {
             return "موصى به هذا الصباح";
         }
         return null;
@@ -172,9 +176,25 @@ final class QuranThemes {
 
     /** العناصر الموصى بها حسب الساعة: ليل (٧م-٤ص)، مساء (٣-٧م)، صباح (٤-١١ص). */
     static List<Item> recommendedNow() {
+        return recommendedNow(null);
+    }
+
+    /**
+     * الأذكار حسب الوقت:
+     *  - الصباح: من بعد الفجر بنص ساعة لحد 9
+     *  - المساء: من بعد العصر بنص ساعة لحد المغرب
+     *  - الليل: من 10 م لحد 1 ص
+     * مواقيت الصلاة من إعدادات التطبيق (لو مش متاحة بنستخدم أوقات تقريبية).
+     */
+    static List<Item> recommendedNow(Context ctx) {
         List<Item> items = new ArrayList<>();
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (h >= 19 || h < 4) {
+        Calendar cal = Calendar.getInstance();
+        int now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+        int[] p = prayerMinutes(ctx); // {الفجر، العصر، المغرب}
+        boolean night = now >= 22 * 60 || now < 60;
+        boolean evening = now >= p[1] + 30 && now < p[2];
+        boolean morning = now >= p[0] + 30 && now < 9 * 60;
+        if (night) {
             items.add(new Item("حماية وسلام الليل",
                     "اختم يومك بآيات الحماية والسكينة (المعوذات).",
                     new QuranTopicsData.Topic("حماية وسلام الليل",
@@ -186,7 +206,7 @@ final class QuranThemes {
             items.add(new Item("سورة الملك",
                     "تلاوة قبل النوم: اقرأ سورة الملك قبل الخلود إلى النوم الليلة.",
                     new QuranTopicsData.Topic("سورة الملك", r("سورة الملك", 67, 1, 30))));
-        } else if (h >= 15) {
+        } else if (evening) {
             items.add(new Item("أذكار المساء من القرآن",
                     "ابدأ مساءك بآيات التحصين.",
                     new QuranTopicsData.Topic("أذكار المساء من القرآن",
@@ -195,7 +215,7 @@ final class QuranThemes {
                             r("سورة الفلق", 113, 1, 5),
                             r("سورة الناس", 114, 1, 6),
                             r("خواتيم سورة البقرة", 2, 285, 286))));
-        } else if (h >= 4 && h < 11) {
+        } else if (morning) {
             items.add(new Item("أذكار الصباح من القرآن",
                     "ابدأ يومك بآيات التحصين.",
                     new QuranTopicsData.Topic("أذكار الصباح من القرآن",
@@ -206,5 +226,35 @@ final class QuranThemes {
                             r("آخر سورة الحشر", 59, 22, 24))));
         }
         return items;
+    }
+
+    /** {الفجر، العصر، المغرب} بالدقايق من بداية اليوم. */
+    private static int[] prayerMinutes(Context ctx) {
+        int[] r = {300, 900, 1080}; // احتياطي: ٥:٠٠ و٣:٠٠ و٦:٠٠
+        if (ctx == null) {
+            return r;
+        }
+        try {
+            PrayTime pr = PrayTime.instancePrayTime(ctx);
+            pr.setTimeFormat(PrayTime.TIME_FORMAT_Time24);
+            String[] t = pr.getPrayerTimes(ctx);
+            // t[0]=الفجر، t[3]=العصر، t[4]=المغرب (نفس اللي بيظهر في الشاشة الرئيسية)
+            if (t != null && t.length >= 5) {
+                r = new int[]{minutesOf(t[0], r[0]), minutesOf(t[3], r[1]), minutesOf(t[4], r[2])};
+            }
+        } catch (Throwable ignored) {
+            // نكمل بالأوقات الاحتياطية
+        }
+        return r;
+    }
+
+    private static int minutesOf(String s, int fallback) {
+        try {
+            String[] x = s.replaceAll("[^0-9:]", "").split(":");
+            int v = Integer.parseInt(x[0]) * 60 + Integer.parseInt(x[1]);
+            return v >= 0 && v < 24 * 60 ? v : fallback;
+        } catch (Exception e) {
+            return fallback;
+        }
     }
 }
