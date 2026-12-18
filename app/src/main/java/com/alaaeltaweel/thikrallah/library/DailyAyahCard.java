@@ -24,34 +24,46 @@ final class DailyAyahCard {
     private DailyAyahCard() {
     }
 
-    /** بيرجّع Disposable (ممكن null) عشان يتلغي لما الشاشة تتقفل. */
+    /** آية اليوم. بيرجّع Disposable (ممكن null) عشان يتلغي لما الشاشة تتقفل. */
     static Disposable bind(final Context ctx, TextView ayahTv, TextView refTv,
                            ArabicDatabaseUtils db, QuranFileUtils files) {
-        final QuranTopicsData.Ref ref = todayRef();
+        QuranTopicsData.Ref r = todayRef();
+        if (r != null) { // من غير الـ label (فيه اسم القسم والموضوع)، زي ما كانت
+            r = new QuranTopicsData.Ref("", r.sura, r.from, r.to);
+        }
+        return bindRef(ctx, ayahTv, refTv, r, false, db, files);
+    }
+
+    /** نفس الفكرة لأي مرجع (مثلًا آية الكرسي). firstOnly = أول آية بس (للسور الطويلة). */
+    static Disposable bindRef(final Context ctx, TextView ayahTv, TextView refTv,
+                              QuranTopicsData.Ref ref, boolean firstOnly,
+                              ArabicDatabaseUtils db, QuranFileUtils files) {
         if (ref == null) {
             return null;
         }
+        final int to = firstOnly ? ref.from : ref.to;
         String[] names = ctx.getResources().getStringArray(R.array.sura_names);
         String suraName = (ref.sura >= 1 && ref.sura <= names.length) ? names[ref.sura - 1] : String.valueOf(ref.sura);
-        refTv.setText("سورة " + suraName + " : "
-                + (ref.from == ref.to ? ad(ref.from) : ad(ref.from) + "-" + ad(ref.to)));
+        String where = "سورة " + suraName + " : "
+                + (ref.from == to ? ad(ref.from) : ad(ref.from) + "-" + ad(to));
+        refTv.setText(ref.label != null && !ref.label.isEmpty() ? ref.label + " • " + where : where);
 
         if (db == null || files == null || !files.hasArabicSearchDatabase(ctx)) {
-            ayahTv.setText("اضغط هنا لتحميل نص الآيات وقراءة آية اليوم");
+            ayahTv.setText("اضغط هنا لتحميل نص الآيات وقراءتها");
             return null;
         }
         ayahTv.setText("جارٍ تحميل نص الآية…");
-        return db.getVerses(new SuraAyah(ref.sura, ref.from), new SuraAyah(ref.sura, ref.to))
+        return db.getVerses(new SuraAyah(ref.sura, ref.from), new SuraAyah(ref.sura, to))
                 .subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
                         list -> showText(ctx, ayahTv, list),
-                        err -> ayahTv.setText("اضغط هنا لقراءة آية اليوم"));
+                        err -> ayahTv.setText("اضغط هنا للقراءة"));
     }
 
     private static void showText(Context ctx, TextView target, List<QuranText> verses) {
         if (verses == null || verses.isEmpty()) {
-            target.setText("اضغط هنا لقراءة آية اليوم");
+            target.setText("اضغط هنا للقراءة");
             return;
         }
         StringBuilder sb = new StringBuilder();

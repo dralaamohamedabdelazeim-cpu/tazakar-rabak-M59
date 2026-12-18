@@ -13,6 +13,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
+import androidx.viewpager.widget.PagerAdapter;
+import androidx.viewpager.widget.ViewPager;
 
 import com.alaaeltaweel.thikrallah.R;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.dao.RecentPage;
@@ -96,24 +98,50 @@ public final class QuranHomeBlock {
         box.addView(card, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView label = text(ctx, "آية اليوم", 13, cGold, true);
-        card.addView(label);
-        TextView refTv = text(ctx, "", 12, cText, false);
-        refTv.setAlpha(0.7f);
-        card.addView(refTv);
-        TextView ayahTv = text(ctx, "", 19, cText, false);
-        ayahTv.setGravity(Gravity.CENTER);
-        ayahTv.setLineSpacing(0f, 1.3f);
-        ayahTv.setMaxLines(4);
-        ayahTv.setEllipsize(TextUtils.TruncateAt.END);
-        ayahTv.setPadding(0, dp(ctx, 6), 0, dp(ctx, 6));
-        ayahTv.setOnClickListener(v -> openDaily(ctx));
-        refTv.setOnClickListener(v -> openDaily(ctx));
-        label.setOnClickListener(v -> openDaily(ctx));
-        card.addView(ayahTv);
-        Disposable dd = DailyAyahCard.bind(ctx, ayahTv, refTv, db, files);
-        if (dd != null) {
-            d.add(dd);
+        // صفحات بتتسحب جنب بعض: الأذكار حسب الوقت الأول (لو في وقتها)، وآية اليوم بعدها
+        final List<View> pages = new java.util.ArrayList<>();
+        for (int i = 0; i < recs.size(); i++) {
+            final int index = i;
+            QuranThemes.Item it = recs.get(i);
+            QuranTopicsData.Ref first = it.topic.refs.length > 0 ? it.topic.refs[0] : null;
+            pages.add(ayahPage(ctx, it.title, "اقرأ الكل ‹", first, true, d, db, files, v ->
+                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
+                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
+                            .putExtra(QuranTopicsActivity.EXTRA_REC_INDEX, index))));
+        }
+        pages.add(ayahPage(ctx, "آية اليوم", null, DailyAyahCard.todayRef(), false, d, db, files,
+                v -> openDaily(ctx)));
+
+        final WrapPager pager = new WrapPager(ctx);
+        pager.setOffscreenPageLimit(pages.size());
+        pager.setAdapter(new ViewsAdapter(pages));
+        card.addView(pager, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        if (pages.size() > 1) {
+            final LinearLayout dots = new LinearLayout(ctx);
+            dots.setOrientation(LinearLayout.HORIZONTAL);
+            dots.setGravity(Gravity.CENTER);
+            final TextView[] dv = new TextView[pages.size()];
+            for (int i = 0; i < dv.length; i++) {
+                dv[i] = text(ctx, "●", 9, cGold, false);
+                dv[i].setPadding(dp(ctx, 3), dp(ctx, 4), dp(ctx, 3), 0);
+                dots.addView(dv[i]);
+            }
+            final Runnable paint = () -> {
+                for (int i = 0; i < dv.length; i++) {
+                    dv[i].setAlpha(i == pager.getCurrentItem() ? 1f : 0.3f);
+                }
+            };
+            paint.run();
+            pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
+                @Override
+                public void onPageSelected(int position) {
+                    paint.run();
+                }
+            });
+            card.addView(dots, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         final LinearLayout contBox = new LinearLayout(ctx);
@@ -138,13 +166,6 @@ public final class QuranHomeBlock {
         LinearLayout strip = new LinearLayout(ctx);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         hs.addView(strip);
-        for (int i = 0; i < recs.size(); i++) {
-            final int index = i;
-            strip.addView(stripCard(ctx, recs.get(i).title, recs.get(i).subtitle, v ->
-                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
-                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
-                            .putExtra(QuranTopicsActivity.EXTRA_REC_INDEX, index))));
-        }
         List<Integer> order = QuranThemes.rotationIndexes(!recs.isEmpty());
         List<QuranThemes.Theme> all = QuranThemes.themes();
         for (int k = 0; k < order.size(); k++) {
@@ -170,6 +191,85 @@ public final class QuranHomeBlock {
         // ظهور هادي
         box.setAlpha(0f);
         box.animate().alpha(1f).setDuration(250L).start();
+    }
+
+    /** صفحة: عنوان دهبي + المرجع + نص الآية (+ سطر "اقرأ الكل" اختياري). */
+    private static View ayahPage(Context ctx, String title, String footer,
+                                 QuranTopicsData.Ref ref, boolean firstOnly, CompositeDisposable d,
+                                 ArabicDatabaseUtils db, QuranFileUtils files, View.OnClickListener l) {
+        LinearLayout p = new LinearLayout(ctx);
+        p.setOrientation(LinearLayout.VERTICAL);
+        p.setOnClickListener(l);
+        p.addView(text(ctx, title, 13, color(ctx, R.color.brand_gold), true));
+        TextView refTv = text(ctx, "", 12, color(ctx, R.color.text_primary), false);
+        refTv.setAlpha(0.7f);
+        p.addView(refTv);
+        TextView ayahTv = text(ctx, "", 19, color(ctx, R.color.text_primary), false);
+        ayahTv.setGravity(Gravity.CENTER);
+        ayahTv.setLineSpacing(0f, 1.3f);
+        ayahTv.setMinLines(3);
+        ayahTv.setMaxLines(4);
+        ayahTv.setEllipsize(TextUtils.TruncateAt.END);
+        ayahTv.setPadding(0, dp(ctx, 6), 0, dp(ctx, 6));
+        p.addView(ayahTv);
+        if (footer != null) {
+            p.addView(text(ctx, footer, 12, color(ctx, R.color.brand_gold), true));
+        }
+        Disposable dd = DailyAyahCard.bindRef(ctx, ayahTv, refTv, ref, firstOnly, db, files);
+        if (dd != null) {
+            d.add(dd);
+        }
+        return p;
+    }
+
+    /** ViewPager ارتفاعه بيتظبط على أطول صفحة (عشان wrap_content). */
+    private static final class WrapPager extends ViewPager {
+        WrapPager(Context c) {
+            super(c);
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            super.onMeasure(w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int max = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View ch = getChildAt(i);
+                ch.measure(MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                max = Math.max(max, ch.getMeasuredHeight());
+            }
+            super.onMeasure(w, MeasureSpec.makeMeasureSpec(max, MeasureSpec.EXACTLY));
+        }
+    }
+
+    private static final class ViewsAdapter extends PagerAdapter {
+        private final List<View> pages;
+
+        ViewsAdapter(List<View> pages) {
+            this.pages = pages;
+        }
+
+        @Override
+        public int getCount() {
+            return pages.size();
+        }
+
+        @Override
+        public boolean isViewFromObject(View v, Object o) {
+            return v == o;
+        }
+
+        @Override
+        public Object instantiateItem(ViewGroup c, int pos) {
+            View v = pages.get(pos);
+            c.addView(v);
+            return v;
+        }
+
+        @Override
+        public void destroyItem(ViewGroup c, int pos, Object o) {
+            c.removeView((View) o);
+        }
     }
 
     private static TextView heading(Context ctx, String s, int gold) {
