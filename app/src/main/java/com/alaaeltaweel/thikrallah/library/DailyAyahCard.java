@@ -74,6 +74,11 @@ final class DailyAyahCard {
             }
             sb.append(text).append(" \uFD3F").append(ad(q.getAyah())).append("\uFD3E");
         }
+        applyQuranText(ctx, target, sb.toString());
+    }
+
+    /** بيعرض نص قرآني بالخط المختار (نسخ/عثماني) وبعد إصلاح علامات الخط. */
+    static void applyQuranText(Context ctx, TextView target, String raw) {
         Paint probe = new Paint();
         try {
             String key = ctx.getSharedPreferences("quran_topics_prefs", Context.MODE_PRIVATE)
@@ -85,7 +90,7 @@ final class DailyAyahCard {
         } catch (Exception ignored) {
             // نكمل بالخط الافتراضي
         }
-        target.setText(QuranTextFix.clean(sb.toString(), probe));
+        target.setText(QuranTextFix.clean(raw, probe));
     }
 
     /** نفس اختيار آية اليوم في QuranTopicsActivity (من غير "آية أخرى"). */

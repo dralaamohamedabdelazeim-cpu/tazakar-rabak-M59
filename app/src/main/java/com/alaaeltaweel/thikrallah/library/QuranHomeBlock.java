@@ -10,12 +10,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
+import com.alaaeltaweel.thikrallah.Notification.DailyHadithHelper;
 import com.alaaeltaweel.thikrallah.R;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.dao.RecentPage;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.data.QuranInfo;
@@ -23,6 +25,8 @@ import com.alaaeltaweel.thikrallah.quran.labs.androidquran.database.BookmarksDBA
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.model.translation.ArabicDatabaseUtils;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.ui.PagerActivity;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.util.QuranFileUtils;
+
+import org.json.JSONObject;
 
 import java.util.List;
 
@@ -109,8 +113,7 @@ public final class QuranHomeBlock {
                             .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
                             .putExtra(QuranTopicsActivity.EXTRA_REC_INDEX, index))));
         }
-        slides.add(ayahPage(ctx, "آية اليوم", null, DailyAyahCard.todayRef(), false, d, db, files,
-                v -> openDaily(ctx)));
+        slides.add(benefitPage(ctx, d, db, files));
 
         final WrapPager pager = new WrapPager(ctx);
         pager.setOffscreenPageLimit(slides.size());
@@ -246,6 +249,134 @@ public final class QuranHomeBlock {
         // ظهور هادي
         box.setAlpha(0f);
         box.animate().alpha(1f).setDuration(250L).start();
+    }
+
+    /**
+     * صفحة "فائدة اليوم": نفس المحتوى اللي بيوصل في إشعار فوائد اليوم (آية أو حديث أو اسم من أسماء الله أو دعاء)،
+     * وبتتغير مع مواعيد الإشعارات اللي في الإعدادات. لو الفوائد مقفولة بنعرض آية اليوم المختارة.
+     */
+    private static View benefitPage(final Context ctx, final CompositeDisposable d,
+                                    final ArabicDatabaseUtils db, final QuranFileUtils files) {
+        final LinearLayout p = new LinearLayout(ctx);
+        p.setOrientation(LinearLayout.VERTICAL);
+        final TextView label = text(ctx, "فائدة اليوم", 13, color(ctx, R.color.brand_gold), true);
+        p.addView(label);
+        final TextView refTv = text(ctx, "", 12, color(ctx, R.color.text_primary), false);
+        refTv.setAlpha(0.7f);
+        refTv.setMaxLines(2);
+        refTv.setEllipsize(TextUtils.TruncateAt.END);
+        p.addView(refTv);
+        final TextView body = text(ctx, "…", 18, color(ctx, R.color.text_primary), false);
+        body.setGravity(Gravity.CENTER);
+        body.setLineSpacing(0f, 1.3f);
+        body.setMinLines(3);
+        body.setMaxLines(4);
+        body.setEllipsize(TextUtils.TruncateAt.END);
+        body.setPadding(0, dp(ctx, 6), 0, dp(ctx, 6));
+        p.addView(body);
+        p.setOnClickListener(v -> openDaily(ctx));
+
+        d.add(Single.fromCallable(() -> {
+            JSONObject r = DailyHadithHelper.currentContent(ctx);
+            return r == null ? new JSONObject() : r;     // Single مابيقبلش null
+        }).subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(rec -> {
+                    if (rec.length() == 0) {
+                        showFallbackAyah(ctx, d, label, refTv, body, db, files);
+                    } else {
+                        showBenefit(ctx, p, refTv, body, rec);
+                    }
+                }, err -> showFallbackAyah(ctx, d, label, refTv, body, db, files)));
+        return p;
+    }
+
+    private static void showFallbackAyah(Context ctx, CompositeDisposable d, TextView label, TextView refTv,
+                                         TextView body, ArabicDatabaseUtils db, QuranFileUtils files) {
+        label.setText("آية اليوم");
+        Disposable dd = DailyAyahCard.bind(ctx, body, refTv, db, files);
+        if (dd != null) {
+            d.add(dd);
+        }
+    }
+
+    private static void showBenefit(final Context ctx, LinearLayout page, TextView refTv, TextView body,
+                                    JSONObject rec) {
+        String type = rec.optString("type", "hadith");
+        String text = rec.optString("text", "");
+        String source = rec.optString("source", "");
+        String kind;
+        boolean quran = false;
+        if ("names".equals(type)) {
+            kind = "من أسماء الله الحسنى: " + rec.optString("name", "");
+        } else if ("dua".equals(type)) {
+            kind = "دعاء وذكر";
+        } else if ("ayah".equals(type) || "topic".equals(type)) {
+            kind = "آية من القرآن الكريم";
+            quran = true;
+            String topic = rec.optString("topic", "");
+            if (!topic.isEmpty()) {
+                kind = topic;
+            }
+        } else {
+            kind = rec.optBoolean("friday", false) ? "حديث يوم الجمعة" : "حديث";
+        }
+        refTv.setText(source.isEmpty() ? kind : kind + " • " + source);
+        if (quran) {
+            DailyAyahCard.applyQuranText(ctx, body, text);
+        } else {
+            body.setTypeface(Typeface.DEFAULT);
+            body.setText(text);
+        }
+        final String k = kind;
+        final String src = source;
+        final String txt = text;
+        final boolean q = quran;
+        page.setOnClickListener(v -> showFull(ctx, k, src, txt, q));
+    }
+
+    /** نافذة بالنص كامل، مع نسخ ومشاركة. */
+    private static void showFull(final Context ctx, String kind, String source, String text, boolean quran) {
+        try {
+            final String full = source.isEmpty() ? text : text + "\n\n" + source;
+            ScrollView sv = new ScrollView(ctx);
+            TextView tv = new TextView(ctx);
+            if (quran) {
+                DailyAyahCard.applyQuranText(ctx, tv, text);
+                if (!source.isEmpty()) {
+                    tv.append("\n\n" + source);
+                }
+            } else {
+                tv.setText(full);
+            }
+            tv.setTextSize(19);
+            tv.setLineSpacing(0f, 1.3f);
+            tv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            tv.setPadding(dp(ctx, 22), dp(ctx, 14), dp(ctx, 22), dp(ctx, 8));
+            sv.addView(tv);
+            new android.app.AlertDialog.Builder(ctx)
+                    .setTitle(kind)
+                    .setView(sv)
+                    .setPositiveButton("مشاركة", (dlg, w) -> {
+                        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(Intent.EXTRA_TEXT, full);
+                        Intent chooser = Intent.createChooser(send, "مشاركة");
+                        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(chooser);
+                    })
+                    .setNeutralButton("نسخ", (dlg, w) -> {
+                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                                ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) {
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("text", full));
+                            android.widget.Toast.makeText(ctx, "تم النسخ", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton("إغلاق", null)
+                    .show();
+        } catch (Exception ignored) {
+            // لو السياق مش شاشة، مانعملش حاجة
+        }
     }
 
     /** صفحة: عنوان دهبي + المرجع + نص الآية (+ سطر "اقرأ الكل" اختياري). */
