@@ -139,6 +139,10 @@ final class QuranThemes {
             if (hasRecommendation && l.get(i).title.startsWith("أذكار")) {
                 continue;
             }
+            // دول نفس قسمي "الأدعية القرآنية" و"سور وآيات مختارة" فمش هنكررهم في الكاروسيل
+            if (l.get(i).title.equals("أدعية قرآنية") || l.get(i).title.startsWith("قراءات يكثر")) {
+                continue;
+            }
             idx.add(i);
         }
         return idx;

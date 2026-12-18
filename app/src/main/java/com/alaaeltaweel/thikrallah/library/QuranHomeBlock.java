@@ -160,20 +160,23 @@ public final class QuranHomeBlock {
 
         // 3) أقسام القرآن: شبكة من عمودين
         box.addView(heading(ctx, "أقسام القرآن", cGold));
-        QuranTopicsData.Section[] secs = QuranTopicsData.SECTIONS;
+        java.util.ArrayList<QuranTopicsData.Section> secList = new java.util.ArrayList<>();
+        for (QuranTopicsData.Section sc : QuranTopicsData.SECTIONS) {
+            if (!"selected".equals(sc.id)) { // موجودة فوق في "قراءة مختارة"
+                secList.add(sc);
+            }
+        }
+        QuranTopicsData.Section[] secs = secList.toArray(new QuranTopicsData.Section[0]);
         for (int i = 0; i < secs.length; i += 2) {
             LinearLayout line = new LinearLayout(ctx);
             line.setOrientation(LinearLayout.HORIZONTAL);
             for (int j = i; j < i + 2; j++) {
                 if (j < secs.length) {
                     final String id = secs[j].id;
-                    String title = "selected".equals(id) ? "سور وآيات مختارة" : secs[j].title;
+                    String title = secs[j].title;
                     line.addView(tile(ctx, title, v -> ctx.startActivity(
                             new Intent(ctx, QuranTopicsActivity.class)
                                     .putExtra(QuranTopicsActivity.EXTRA_SECTION, id))));
-                } else {
-                    View gap = new View(ctx);
-                    line.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
                 }
             }
             box.addView(line, new LinearLayout.LayoutParams(
