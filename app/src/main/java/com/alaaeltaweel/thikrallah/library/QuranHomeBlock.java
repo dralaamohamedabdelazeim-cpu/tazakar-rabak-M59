@@ -3,13 +3,16 @@ package com.alaaeltaweel.thikrallah.library;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.alaaeltaweel.thikrallah.R;
 import com.alaaeltaweel.thikrallah.quran.labs.androidquran.dao.RecentPage;
@@ -28,8 +31,11 @@ import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
 
 /**
- * بلوك القرآن المتغير في الشاشة الرئيسية للتطبيق:
- * موصى به الآن (صباح / مساء / ليل) + آية اليوم + متابعة القراءة + قراءة مختارة (موضوع بيتبدل كل فتحة للتطبيق).
+ * بلوك القرآن في الشاشة الرئيسية: كارت واحد مدمج بنفس ستايل باقي الشاشة (نفس ألوان وإطار كارت التاريخ):
+ *  - أزرار صغيرة حسب الوقت (صباح / مساء / ليل)
+ *  - آية اليوم
+ *  - صف "تابع القراءة" وصف "قراءة مختارة" (الموضوع بيتبدل كل ساعتين، وفيه زرار تبديل)
+ * الألوان كلها من موارد التطبيق (فاتح/غامق) مش ألوان ثابتة.
  */
 public final class QuranHomeBlock {
 
@@ -72,51 +78,48 @@ public final class QuranHomeBlock {
                               final ArabicDatabaseUtils db, final QuranFileUtils files,
                               final BookmarksDBAdapter bookmarks, final QuranInfo quranInfo) {
         d.clear();
+        box.removeAllViews();
         final android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         final int launch = sp.getInt(K_THEME_STEP, 0);
-        box.removeAllViews();
 
-        // 1) كروت حسب الوقت (صباح / مساء / ليل): الكارت نفسه هو الموضوع، من غير عنوان قسم
+        final int cText = color(ctx, R.color.text_primary);
+        final int cGold = color(ctx, R.color.brand_gold);
+
         final List<QuranThemes.Item> recs = QuranThemes.recommendedNow();
-        if (!recs.isEmpty()) {
-            for (int i = 0; i < recs.size(); i++) {
-                final int index = i;
-                QuranThemes.Item item = recs.get(i);
-                LinearLayout card = gradientCard(ctx, 0xFF0B2B2C, 0xFF184D48);
-                card.addView(text(ctx, item.title, 19, 0xFFFFFFFF, true));
-                card.addView(text(ctx, item.subtitle, 14, 0xFFCFE6DE, false));
-                card.setOnClickListener(v -> ctx.startActivity(
-                        new Intent(ctx, QuranTopicsActivity.class)
-                                .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
-                                .putExtra(QuranTopicsActivity.EXTRA_REC_INDEX, index)));
-                add(box, card, 8);
-            }
-        }
 
-        // 2) آية اليوم
-        box.addView(title(ctx, "آية اليوم"));
-        LinearLayout hero = gradientCard(ctx, 0xFF0F3D3E, 0xFF1F7A63);
-        TextView refTv = text(ctx, "", 14, 0xFFF1DFA6, false);
-        TextView ayahTv = text(ctx, "", 20, 0xFFFFFFFF, false);
+        // 1) كارت واحد: آية اليوم + تابع القراءة
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.date_card_bg);
+        int pad = dp(ctx, 14);
+        card.setPadding(pad, pad, pad, pad);
+        box.addView(card, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView label = text(ctx, "آية اليوم", 13, cGold, true);
+        card.addView(label);
+        TextView refTv = text(ctx, "", 12, cText, false);
+        refTv.setAlpha(0.7f);
+        card.addView(refTv);
+        TextView ayahTv = text(ctx, "", 19, cText, false);
         ayahTv.setGravity(Gravity.CENTER);
         ayahTv.setLineSpacing(0f, 1.3f);
-        ayahTv.setMaxLines(5);
+        ayahTv.setMaxLines(4);
         ayahTv.setEllipsize(TextUtils.TruncateAt.END);
-        ayahTv.setPadding(0, dp(ctx, 8), 0, dp(ctx, 8));
-        hero.addView(refTv);
-        hero.addView(ayahTv);
-        hero.setOnClickListener(v -> ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
-                .putExtra(QuranTopicsActivity.EXTRA_SECTION, "daily")));
-        add(box, hero, 8);
+        ayahTv.setPadding(0, dp(ctx, 6), 0, dp(ctx, 6));
+        ayahTv.setOnClickListener(v -> openDaily(ctx));
+        refTv.setOnClickListener(v -> openDaily(ctx));
+        label.setOnClickListener(v -> openDaily(ctx));
+        card.addView(ayahTv);
         Disposable dd = DailyAyahCard.bind(ctx, ayahTv, refTv, db, files);
         if (dd != null) {
             d.add(dd);
         }
 
-        // 3) متابعة القراءة (آخر صفحة اتفتحت في المصحف)
         final LinearLayout contBox = new LinearLayout(ctx);
         contBox.setOrientation(LinearLayout.VERTICAL);
-        box.addView(contBox, new LinearLayout.LayoutParams(
+        card.addView(divider(ctx, cGold));
+        card.addView(contBox, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (bookmarks != null && quranInfo != null) {
             d.add(Single.fromCallable(() -> bookmarks.getRecentPages())
@@ -127,34 +130,112 @@ public final class QuranHomeBlock {
                             err -> { }));
         }
 
-        // 4) قراءة مختارة: موضوع بيتبدل كل فتحة
-        List<Integer> order = QuranThemes.rotationIndexes(!recs.isEmpty());
-        if (!order.isEmpty()) {
-            final int themeIndex = order.get(((launch % order.size()) + order.size()) % order.size());
-            QuranThemes.Theme theme = QuranThemes.themes().get(themeIndex);
-            box.addView(title(ctx, "قراءة مختارة"));
-            int[][] pal = {{0xFF3D1C1C, 0xFF8A3636}, {0xFF123A5E, 0xFF2373A8},
-                    {0xFF2D1F4F, 0xFF6444A8}, {0xFF14452F, 0xFF2E8B57}};
-            int p = Math.abs(theme.title.hashCode()) % pal.length;
-            LinearLayout head = gradientCard(ctx, pal[p][0], pal[p][1]);
-            head.addView(text(ctx, theme.title, 20, 0xFFFFFFFF, true));
-            head.addView(text(ctx, theme.subtitle, 14, 0xFFEFE7CF, false));
-            head.addView(text(ctx, "اقرأ كل آيات الموضوع (" + ad(theme.refs.length) + " موضع) »",
-                    14, 0xFFF1DFA6, false));
-            head.setOnClickListener(v -> ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
-                    .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
-                    .putExtra(QuranTopicsActivity.EXTRA_THEME_INDEX, themeIndex)));
-            add(box, head, 8);
-
-            TextView other = text(ctx, "موضوع آخر", 15, 0xFF2A7771, true);
-            other.setGravity(Gravity.CENTER);
-            other.setPadding(0, dp(ctx, 12), 0, dp(ctx, 12));
-            other.setOnClickListener(v -> {
-                sp.edit().putInt(K_THEME_STEP, launch + 1).apply(); // بيفضل محفوظ لحد التبديل الجاي
-                build(ctx, box, d, db, files, bookmarks, quranInfo);
-            });
-            add(box, other, 4);
+        // 2) قراءة مختارة: صف كروت بتتسحب أفقي (الأول حسب الوقت، وبعدها المواضيع بالدوران)
+        box.addView(heading(ctx, "قراءة مختارة", cGold));
+        HorizontalScrollView hs = new HorizontalScrollView(ctx);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipToPadding(false);
+        LinearLayout strip = new LinearLayout(ctx);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        hs.addView(strip);
+        for (int i = 0; i < recs.size(); i++) {
+            final int index = i;
+            strip.addView(stripCard(ctx, recs.get(i).title, recs.get(i).subtitle, v ->
+                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
+                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
+                            .putExtra(QuranTopicsActivity.EXTRA_REC_INDEX, index))));
         }
+        List<Integer> order = QuranThemes.rotationIndexes(!recs.isEmpty());
+        List<QuranThemes.Theme> all = QuranThemes.themes();
+        for (int k = 0; k < order.size(); k++) {
+            final int themeIndex = order.get((((launch + k) % order.size()) + order.size()) % order.size());
+            QuranThemes.Theme t = all.get(themeIndex);
+            strip.addView(stripCard(ctx, t.title, t.subtitle, v ->
+                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
+                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
+                            .putExtra(QuranTopicsActivity.EXTRA_THEME_INDEX, themeIndex))));
+        }
+        box.addView(hs, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // 3) أقسام القرآن: شبكة من عمودين
+        box.addView(heading(ctx, "أقسام القرآن", cGold));
+        QuranTopicsData.Section[] secs = QuranTopicsData.SECTIONS;
+        for (int i = 0; i < secs.length; i += 2) {
+            LinearLayout line = new LinearLayout(ctx);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = i; j < i + 2; j++) {
+                if (j < secs.length) {
+                    final String id = secs[j].id;
+                    String title = "selected".equals(id) ? "سور وآيات مختارة" : secs[j].title;
+                    line.addView(tile(ctx, title, v -> ctx.startActivity(
+                            new Intent(ctx, QuranTopicsActivity.class)
+                                    .putExtra(QuranTopicsActivity.EXTRA_SECTION, id))));
+                } else {
+                    View gap = new View(ctx);
+                    line.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
+                }
+            }
+            box.addView(line, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        // ظهور هادي
+        box.setAlpha(0f);
+        box.animate().alpha(1f).setDuration(250L).start();
+    }
+
+    private static TextView heading(Context ctx, String s, int gold) {
+        TextView t = text(ctx, s, 14, gold, true);
+        t.setPadding(dp(ctx, 4), dp(ctx, 14), 0, dp(ctx, 6));
+        return t;
+    }
+
+    /** كارت في صف القراءة المختارة. */
+    private static View stripCard(Context ctx, String title, String sub, View.OnClickListener l) {
+        LinearLayout c = new LinearLayout(ctx);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setBackgroundResource(R.drawable.date_card_bg);
+        c.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 10));
+        c.setClickable(true);
+        c.setFocusable(true);
+        c.setOnClickListener(l);
+        TextView t = text(ctx, title, 15, color(ctx, R.color.text_primary), true);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        c.addView(t);
+        TextView st = text(ctx, sub, 12, color(ctx, R.color.text_primary), false);
+        st.setAlpha(0.65f);
+        st.setMaxLines(2);
+        st.setEllipsize(TextUtils.TruncateAt.END);
+        c.addView(st);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, 170), dp(ctx, 104));
+        lp.setMargins(dp(ctx, 4), 0, dp(ctx, 4), 0);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    /** مربع قسم في الشبكة: نص بس بنفس الإطار والألوان. */
+    private static View tile(Context ctx, String title, View.OnClickListener l) {
+        TextView t = text(ctx, title, 14, color(ctx, R.color.text_primary), true);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setBackgroundResource(R.drawable.date_card_bg);
+        t.setPadding(dp(ctx, 8), dp(ctx, 8), dp(ctx, 8), dp(ctx, 8));
+        t.setClickable(true);
+        t.setFocusable(true);
+        t.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(ctx, 60), 1f);
+        lp.setMargins(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private static void openDaily(Context ctx) {
+        ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
+                .putExtra(QuranTopicsActivity.EXTRA_SECTION, "daily"));
     }
 
     private static void showContinue(final Context ctx, LinearLayout box, List<RecentPage> pages,
@@ -167,25 +248,56 @@ public final class QuranHomeBlock {
         int[] b = quranInfo.getPageBounds(page);
         String[] names = ctx.getResources().getStringArray(R.array.sura_names);
         String sura = (b[0] >= 1 && b[0] <= names.length) ? names[b[0] - 1] : String.valueOf(b[0]);
-        LinearLayout card = gradientCard(ctx, 0xFF123A5E, 0xFF2373A8);
-        card.addView(text(ctx, "تابع القراءة", 19, 0xFFFFFFFF, true));
-        card.addView(text(ctx, "سورة " + sura + " — صفحة " + ad(page), 14, 0xFFDCEBF7, false));
-        card.setOnClickListener(v -> {
+        box.addView(row(ctx, "تابع القراءة", "سورة " + sura + " — صفحة " + ad(page), v -> {
             try {
                 ctx.startActivity(new Intent(ctx, PagerActivity.class).putExtra("page", page));
             } catch (Exception ignored) {
                 // المصحف مش متاح دلوقتي
             }
-        });
-        add(box, card, 8);
+        }));
     }
 
     // ---------------------------------------------------------------- أدوات
 
-    private static TextView title(Context ctx, String s) {
-        TextView t = text(ctx, s, 17, 0xFF2A7771, true);
-        t.setPadding(dp(ctx, 4), dp(ctx, 14), dp(ctx, 4), dp(ctx, 2));
-        return t;
+    /** صف: عنوان صغير دهبي + القيمة تحته + سهم في الآخر. */
+    private static LinearLayout row(Context ctx, String label, String value, View.OnClickListener l) {
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(ctx, 8), 0, dp(ctx, 8));
+        TypedValue tv = new TypedValue();
+        if (ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true)) {
+            row.setBackgroundResource(tv.resourceId);
+        }
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(l);
+
+        LinearLayout col = new LinearLayout(ctx);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(text(ctx, label, 12, color(ctx, R.color.brand_gold), true));
+        TextView val = text(ctx, value, 15, color(ctx, R.color.text_primary), false);
+        val.setMaxLines(1);
+        val.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(val);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = text(ctx, "‹", 24, color(ctx, R.color.brand_gold), false);
+        arrow.setGravity(Gravity.CENTER);
+        row.addView(arrow);
+        return row;
+    }
+
+    private static View divider(Context ctx, int gold) {
+        View v = new View(ctx);
+        v.setBackgroundColor(gold);
+        v.setAlpha(0.35f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 1));
+        lp.topMargin = dp(ctx, 6);
+        lp.bottomMargin = dp(ctx, 2);
+        v.setLayoutParams(lp);
+        return v;
     }
 
     private static TextView text(Context ctx, String s, int sp, int color, boolean bold) {
@@ -200,29 +312,8 @@ public final class QuranHomeBlock {
         return t;
     }
 
-    private static LinearLayout gradientCard(Context ctx, int c1, int c2) {
-        LinearLayout card = new LinearLayout(ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{c1, c2});
-        bg.setCornerRadius(dp(ctx, 16));
-        card.setBackground(bg);
-        int p = dp(ctx, 16);
-        card.setPadding(p, p, p, p);
-        card.setClickable(true);
-        card.setFocusable(true);
-        return card;
-    }
-
-    private static void add(LinearLayout box, View v, int topDp) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(v.getContext(), topDp);
-        box.addView(v, lp);
-        // حركة دخول خفيفة
-        v.setAlpha(0f);
-        v.setTranslationY(dp(v.getContext(), 16));
-        v.animate().alpha(1f).translationY(0f).setDuration(280L).start();
+    private static int color(Context ctx, int res) {
+        return ContextCompat.getColor(ctx, res);
     }
 
     private static int dp(Context ctx, int v) {
