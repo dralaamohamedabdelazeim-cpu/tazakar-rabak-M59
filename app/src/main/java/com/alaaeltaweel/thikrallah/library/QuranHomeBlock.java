@@ -166,25 +166,80 @@ public final class QuranHomeBlock {
         LinearLayout strip = new LinearLayout(ctx);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         hs.addView(strip);
+        // كل العناصر (المواضيع ثم الأقسام). الترتيب بيدور كل ساعتين، واللي عليه الدور بيبقى في النص وأكبر.
+        final List<Entry> entries = new java.util.ArrayList<>();
         List<Integer> order = QuranThemes.rotationIndexes(!recs.isEmpty());
         List<QuranThemes.Theme> all = QuranThemes.themes();
-        for (int k = 0; k < order.size(); k++) {
-            final int themeIndex = order.get((((launch + k) % order.size()) + order.size()) % order.size());
+        for (int themeIndex : order) {
             QuranThemes.Theme t = all.get(themeIndex);
-            strip.addView(stripCard(ctx, t.title, t.subtitle, v ->
-                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
+            entries.add(new Entry(t.title, t.subtitle,
+                    new Intent(ctx, QuranTopicsActivity.class)
                             .putExtra(QuranTopicsActivity.EXTRA_SECTION, "topic")
-                            .putExtra(QuranTopicsActivity.EXTRA_THEME_INDEX, themeIndex))));
+                            .putExtra(QuranTopicsActivity.EXTRA_THEME_INDEX, themeIndex)));
         }
         for (QuranTopicsData.Section sc : QuranTopicsData.SECTIONS) {
             if ("selected".equals(sc.id)) { // نفس فكرة المواضيع اللي فوق
                 continue;
             }
-            final String id = sc.id;
-            strip.addView(stripCard(ctx, sc.title, sc.intro, v ->
-                    ctx.startActivity(new Intent(ctx, QuranTopicsActivity.class)
-                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, id))));
+            entries.add(new Entry(sc.title, sc.intro,
+                    new Intent(ctx, QuranTopicsActivity.class)
+                            .putExtra(QuranTopicsActivity.EXTRA_SECTION, sc.id)));
         }
+        final int n = entries.size();
+        // اللي في النص هو الكبير والأزهى. أول ما تفتح بيبقى في النص اللي عليه الدور (بيتغير كل ساعتين)،
+        // ولو سحبت لكارت تاني وبقى في النص، هو اللي يكبر.
+        final int start = n == 0 ? 0 : ((launch % n) + n) % n;
+        for (int k = 0; k < n; k++) {
+            final Entry e = entries.get(k);
+            strip.addView(stripCard(ctx, e.title, e.sub, v -> ctx.startActivity(e.intent)));
+        }
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        // مساحة على الجانبين عشان أي كارت (حتى الأول والأخير) يقدر يبقى في النص
+        final int sidePad = Math.max(0, (ctx.getResources().getDisplayMetrics().widthPixels
+                - dp(ctx, 16) - dp(ctx, CARD_W)) / 2);
+        strip.setPadding(sidePad, dp(ctx, 14), sidePad, dp(ctx, 14));
+        strip.setClipChildren(false);
+        hs.setClipChildren(false);
+        hs.setOnScrollChangeListener((v, x, y, ox, oy) -> highlightCenter(hs, strip));
+        hs.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, orr, ob) -> highlightCenter(hs, strip));
+        // بعد ما الصباع يرفع: نوقف على أقرب كارت للنص
+        final Runnable[] snap = new Runnable[1];
+        final int[] lastX = {Integer.MIN_VALUE};
+        snap[0] = () -> {
+            int x = hs.getScrollX();
+            if (x != lastX[0]) {
+                lastX[0] = x;
+                hs.postDelayed(snap[0], 60);
+                return;
+            }
+            int best = x;
+            int bestDist = Integer.MAX_VALUE;
+            for (int i = 0; i < strip.getChildCount(); i++) {
+                View c = strip.getChildAt(i);
+                int target = c.getLeft() + c.getWidth() / 2 - hs.getWidth() / 2;
+                if (Math.abs(target - x) < bestDist) {
+                    bestDist = Math.abs(target - x);
+                    best = target;
+                }
+            }
+            hs.smoothScrollTo(best, 0);
+        };
+        hs.setOnTouchListener((v, ev) -> {
+            if (ev.getAction() == android.view.MotionEvent.ACTION_UP
+                    || ev.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                lastX[0] = Integer.MIN_VALUE;
+                hs.postDelayed(snap[0], 60);
+            }
+            return false;
+        });
+        // أول ما الشريط يتعرض: نوقف على اللي عليه الدور في النص
+        hs.post(() -> {
+            if (n > 0) {
+                View c = strip.getChildAt(start);
+                hs.scrollTo(c.getLeft() + c.getWidth() / 2 - hs.getWidth() / 2, 0);
+                highlightCenter(hs, strip);
+            }
+        });
         box.addView(hs, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -278,29 +333,88 @@ public final class QuranHomeBlock {
         return t;
     }
 
-    /** كارت في صف القراءة المختارة. */
+    private static final int CARD_W = 200;
+    private static final int CARD_H = 108;
+
+    private static final class Entry {
+        final String title;
+        final String sub;
+        final Intent intent;
+
+        Entry(String title, String sub, Intent intent) {
+            this.title = title;
+            this.sub = sub;
+            this.intent = intent;
+        }
+    }
+
+    /** كارت عادي في الشريط (التمييز بيتحط عليه لما يبقى في النص). */
     private static View stripCard(Context ctx, String title, String sub, View.OnClickListener l) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setBackgroundResource(R.drawable.date_card_bg);
-        c.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 12), dp(ctx, 10));
+        c.setTag(Boolean.FALSE);
+        c.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
         c.setClickable(true);
         c.setFocusable(true);
         c.setOnClickListener(l);
-        TextView t = text(ctx, title, 15, color(ctx, R.color.text_primary), true);
+        TextView t = text(ctx, title, 16, color(ctx, R.color.text_primary), true);
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
         c.addView(t);
         TextView st = text(ctx, sub, 12, color(ctx, R.color.text_primary), false);
-        st.setAlpha(0.65f);
+        st.setAlpha(0.75f);
         st.setMaxLines(2);
         st.setEllipsize(TextUtils.TruncateAt.END);
         c.addView(st);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, 170), dp(ctx, 104));
-        lp.setMargins(dp(ctx, 4), 0, dp(ctx, 4), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, CARD_W), dp(ctx, CARD_H));
+        lp.setMargins(dp(ctx, 10), 0, dp(ctx, 10), 0);
         c.setLayoutParams(lp);
         return c;
+    }
+
+    /**
+     * اللي في نص الشاشة: أكبر وأزهى (خلفية فيها دهبي وإطار دهبي أسمك).
+     * اللي بعيد: أصغر شوية وأخف، بنفس لون وإطار باقي الكروت.
+     */
+    private static void highlightCenter(HorizontalScrollView hs, LinearLayout strip) {
+        Context ctx = hs.getContext();
+        float center = hs.getScrollX() + hs.getWidth() / 2f;
+        int nearest = -1;
+        float nearestDist = Float.MAX_VALUE;
+        for (int i = 0; i < strip.getChildCount(); i++) {
+            View c = strip.getChildAt(i);
+            float dist = Math.abs(c.getLeft() + c.getWidth() / 2f - center);
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = i;
+            }
+            float d = Math.min(1f, dist / Math.max(1, c.getWidth()));
+            float sc = 0.88f + 0.22f * (1f - d);
+            c.setScaleX(sc);
+            c.setScaleY(sc);
+            c.setAlpha(0.6f + 0.4f * (1f - d));
+        }
+        for (int i = 0; i < strip.getChildCount(); i++) {
+            View c = strip.getChildAt(i);
+            boolean on = i == nearest;
+            if (!Boolean.valueOf(on).equals(c.getTag())) {
+                c.setTag(on);
+                if (on) {
+                    int gold = color(ctx, R.color.brand_gold);
+                    android.graphics.drawable.GradientDrawable bg =
+                            new android.graphics.drawable.GradientDrawable();
+                    bg.setColor(androidx.core.graphics.ColorUtils.blendARGB(
+                            color(ctx, R.color.panel_background_color), gold, 0.32f));
+                    bg.setStroke(dp(ctx, 3), gold);
+                    bg.setCornerRadius(dp(ctx, 16));
+                    c.setBackground(bg);
+                } else {
+                    c.setBackgroundResource(R.drawable.date_card_bg);
+                }
+            }
+        }
     }
 
     private static void openDaily(Context ctx) {
