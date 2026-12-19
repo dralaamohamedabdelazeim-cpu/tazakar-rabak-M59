@@ -56,14 +56,17 @@
       app:showAsAction="never" />
   <item
       android:id="@+id/help"
+      android:visible="false"
       android:title="@string/menu_help"
       app:showAsAction="never" />
   <item
       android:id="@+id/about"
+      android:visible="false"
       android:title="@string/menu_about"
       app:showAsAction="never" />
   <item
       android:id="@+id/other_apps"
+      android:visible="false"
       android:title="@string/menu_other_apps"
       app:showAsAction="never" />
 </menu>
