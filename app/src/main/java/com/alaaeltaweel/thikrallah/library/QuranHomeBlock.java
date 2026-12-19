@@ -152,7 +152,8 @@ public final class QuranHomeBlock {
         // الورد اليومي: شريط ثابت مستقل عن الكروت اللي بتتغير
         final int[] wirdPage = {DailyWird.wirdPage(ctx)};
         final TextView[] wirdWhere = new TextView[1];
-        box.addView(wirdBar(ctx, wirdPage, wirdWhere, quranInfo));
+        final LinearLayout[] wirdChips = new LinearLayout[1];
+        box.addView(wirdBar(ctx, wirdPage, wirdWhere, quranInfo, wirdChips, bookmarks));
 
         // 2) قراءة مختارة: صف كروت بتتسحب أفقي (الأول حسب الوقت، وبعدها المواضيع بالدوران)
         box.addView(heading(ctx, "من القرآن الكريم", cGold));
@@ -253,6 +254,11 @@ public final class QuranHomeBlock {
                             wirdPage[0] = pages.get(0).getPage();
                         }
                     }, err -> { }));
+            // علاماتك المرجعية (آخر ٣) تحت الورد
+            d.add(Single.fromCallable(() -> bookmarks.getBookmarks(BookmarksDBAdapter.SORT_DATE_ADDED))
+                    .subscribeOn(Schedulers.io())
+                    .observeOn(AndroidSchedulers.mainThread())
+                    .subscribe(list -> fillWirdChips(ctx, wirdChips[0], list, quranInfo), err -> { }));
         }
 
         // ظهور هادي
@@ -505,8 +511,125 @@ public final class QuranHomeBlock {
         return "🔖 " + sura + "صفحة " + ad(page);
     }
 
+    private interface PagePicked {
+        void on(int page);
+    }
+
+    /** قايمة علاماتك المرجعية: تختار واحدة وتبقى هي علامة الورد. */
+    private static void pickWirdBookmark(final Context ctx, final BookmarksDBAdapter bookmarks,
+                                         final QuranInfo quranInfo, final PagePicked onPick) {
+        if (bookmarks == null) {
+            return;
+        }
+        Single.fromCallable(() -> bookmarks.getBookmarks(BookmarksDBAdapter.SORT_DATE_ADDED))
+                .subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(list -> {
+                    String[] names = ctx.getResources().getStringArray(R.array.sura_names);
+                    final java.util.List<Integer> pages = new java.util.ArrayList<>();
+                    final java.util.List<String> labels = new java.util.ArrayList<>();
+                    for (com.alaaeltaweel.thikrallah.quran.labs.androidquran.dao.bookmark.Bookmark b : list) {
+                        int page = b.getPage();
+                        if (page < 1 || pages.contains(page) || pages.size() >= 40) {
+                            continue;
+                        }
+                        String sura = "";
+                        try {
+                            int sIdx = quranInfo.getPageBounds(page)[0];
+                            if (sIdx >= 1 && sIdx <= names.length) {
+                                sura = "سورة " + names[sIdx - 1] + " — ";
+                            }
+                        } catch (Exception ignored) {
+                            // الاسم مش ضروري
+                        }
+                        pages.add(page);
+                        labels.add(sura + "صفحة " + ad(page));
+                    }
+                    try {
+                        android.app.AlertDialog.Builder dlg = new android.app.AlertDialog.Builder(ctx)
+                                .setTitle("علامة الورد");
+                        if (pages.isEmpty()) {
+                            dlg.setMessage("مفيش علامات مرجعية لسه. ضيف علامة من المصحف بالأيقونة اللي فوق، وبعدين اختارها من هنا.")
+                                    .setPositiveButton("تمام", null);
+                        } else {
+                            dlg.setItems(labels.toArray(new String[0]),
+                                    (d2, which) -> onPick.on(pages.get(which)));
+                        }
+                        dlg.show();
+                    } catch (Exception ignored) {
+                        // مفيش شاشة نعرض عليها
+                    }
+                }, err -> { });
+    }
+
+    /** بيفتح المصحف على صفحة، والمصحف ده بيتحسب من الورد. */
+    private static void openWirdMushaf(Context ctx, int page) {
+        try {
+            Intent it = new Intent(ctx, PagerActivity.class);
+            if (page > 0) {
+                it.putExtra("page", page);
+            }
+            DailyWird.requestSession();
+            ctx.startActivity(it);
+        } catch (Exception ignored) {
+            // المصحف مش متاح دلوقتي
+        }
+    }
+
+    /** آخر ٣ علامات مرجعية كأزرار صغيرة تحت شريط الورد. */
+    private static void fillWirdChips(final Context ctx, LinearLayout row,
+                                      java.util.List<com.alaaeltaweel.thikrallah.quran.labs.androidquran.dao.bookmark.Bookmark> list,
+                                      QuranInfo quranInfo) {
+        if (row == null || list == null) {
+            return;
+        }
+        row.removeAllViews();
+        java.util.Set<Integer> pages = new java.util.LinkedHashSet<>();
+        for (com.alaaeltaweel.thikrallah.quran.labs.androidquran.dao.bookmark.Bookmark b : list) {
+            if (b.getPage() >= 1) {
+                pages.add(b.getPage());
+            }
+            if (pages.size() >= 3) {
+                break;
+            }
+        }
+        if (pages.isEmpty()) {
+            row.setVisibility(View.GONE);
+            return;
+        }
+        String[] names = ctx.getResources().getStringArray(R.array.sura_names);
+        int gold = color(ctx, R.color.brand_gold);
+        for (final int page : pages) {
+            String sura = "";
+            try {
+                int sIdx = quranInfo.getPageBounds(page)[0];
+                if (sIdx >= 1 && sIdx <= names.length) {
+                    sura = names[sIdx - 1] + " ";
+                }
+            } catch (Exception ignored) {
+                // الاسم مش ضروري
+            }
+            TextView chip = text(ctx, "🔖 " + sura + ad(page), 11, gold, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setMaxLines(1);
+            chip.setEllipsize(TextUtils.TruncateAt.END);
+            chip.setPadding(dp(ctx, 6), dp(ctx, 5), dp(ctx, 6), dp(ctx, 5));
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setCornerRadius(dp(ctx, 14));
+            bg.setStroke(dp(ctx, 1), gold);
+            chip.setBackground(bg);
+            chip.setOnClickListener(v -> openWirdMushaf(ctx, page));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(ctx, 3), 0, dp(ctx, 3), 0);
+            row.addView(chip, lp);
+        }
+        row.setVisibility(View.VISIBLE);
+    }
+
     private static View wirdBar(final Context ctx, final int[] pageRef, TextView[] whereOut,
-                                final QuranInfo quranInfo) {
+                                final QuranInfo quranInfo, LinearLayout[] chipsOut,
+                                final BookmarksDBAdapter bookmarks) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackgroundResource(R.drawable.date_card_bg);
@@ -561,6 +684,15 @@ public final class QuranHomeBlock {
         blp.topMargin = dp(ctx, 4);
         c.addView(bar, blp);
 
+        LinearLayout chips = new LinearLayout(ctx);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        chips.setVisibility(View.GONE);
+        LinearLayout.LayoutParams clpChips = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clpChips.topMargin = dp(ctx, 10);
+        c.addView(chips, clpChips);
+        chipsOut[0] = chips;
+
         final Runnable refresh = () -> {
             int goal = DailyWird.goal(ctx);
             int done = DailyWird.pagesToday(ctx);
@@ -571,11 +703,12 @@ public final class QuranHomeBlock {
         };
         refresh.run();
         View.OnClickListener editGoal = v -> {
-            String[] labels = new String[DailyWird.CHOICES.length + 1];
+            String[] labels = new String[DailyWird.CHOICES.length + 2];
             for (int i = 0; i < DailyWird.CHOICES.length; i++) {
                 labels[i] = pagesWord(DailyWird.CHOICES[i]) + " في اليوم";
             }
-            labels[DailyWird.CHOICES.length] = "🔖 تغيير مكان علامة الورد";
+            labels[DailyWird.CHOICES.length] = "🔖 اختر علامة الورد من علاماتك المرجعية";
+            labels[DailyWird.CHOICES.length + 1] = "✏️ أو اكتب رقم صفحة";
             try {
                 new android.app.AlertDialog.Builder(ctx)
                         .setTitle("الورد اليومي: هدفك كل يوم")
@@ -583,6 +716,14 @@ public final class QuranHomeBlock {
                             if (which < DailyWird.CHOICES.length) {
                                 DailyWird.setGoal(ctx, DailyWird.CHOICES[which]);
                                 refresh.run();
+                                return;
+                            }
+                            if (which == DailyWird.CHOICES.length) {
+                                pickWirdBookmark(ctx, bookmarks, quranInfo, page -> {
+                                    DailyWird.setWirdPage(ctx, page);
+                                    pageRef[0] = page;
+                                    where.setText(wirdWhereText(ctx, quranInfo, page));
+                                });
                                 return;
                             }
                             final android.widget.EditText input = new android.widget.EditText(ctx);
