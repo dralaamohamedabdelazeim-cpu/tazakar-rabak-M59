@@ -86,7 +86,9 @@ public final class QuranHomeBlock {
         d.clear();
         box.removeAllViews();
         final android.content.SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        final int launch = sp.getInt(K_THEME_STEP, 0);
+        // اللي عليه الدور بيتحسب من الوقت نفسه (كل ساعتين بالظبط)، مش من عدد مرات فتح التطبيق
+        long nowMs = System.currentTimeMillis();
+        final int launch = (int) ((nowMs + java.util.TimeZone.getDefault().getOffset(nowMs)) / CHANGE_EVERY_MS);
 
         final int cText = color(ctx, R.color.text_primary);
         final int cGold = color(ctx, R.color.brand_gold);
