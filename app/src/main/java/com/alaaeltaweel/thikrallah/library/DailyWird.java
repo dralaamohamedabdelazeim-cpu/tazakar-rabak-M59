@@ -38,6 +38,9 @@ public final class DailyWird {
     private static final String K_WIRD_PAGE = "wird_page";
     private static long sessionRequestedAt;
     private static java.lang.ref.WeakReference<Object> sessionHost;
+    private static long sessionBoundAt;
+    /** أول ثواني بعد فتح المصحف بنتجاهل فيها تغيّر الصفحة: المصحف ممكن يبلّغ بصفحة قديمة وهو بيجهّز. */
+    private static final long GRACE_MS = 3000L;
 
     /** الكارت بينادي عليها قبل ما يفتح المصحف: المصحف اللي هيتفتح بعدها هو اللي بيتحسب من الورد. */
     public static void requestSession() {
@@ -48,12 +51,18 @@ public final class DailyWird {
     public static void onMushafBound(Object host) {
         if (sessionRequestedAt > 0 && System.currentTimeMillis() - sessionRequestedAt < 15000L) {
             sessionHost = new java.lang.ref.WeakReference<>(host);
+            sessionBoundAt = System.currentTimeMillis();
         }
         sessionRequestedAt = 0;
     }
 
     public static boolean isWirdHost(Object host) {
         return host != null && sessionHost != null && sessionHost.get() == host;
+    }
+
+    /** نسجّل تغيّر الصفحة في الورد بس لو المصحف ده فتحه الكارت، وعدّت فترة التجهيز بتاعته. */
+    public static boolean shouldRecord(Object host) {
+        return isWirdHost(host) && System.currentTimeMillis() - sessionBoundAt >= GRACE_MS;
     }
 
     /** علامة الورد: آخر صفحة وصلت لها في قراءة الورد (0 = لسه ما بدأتش). */
