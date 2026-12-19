@@ -34,11 +34,50 @@ public final class DailyWird {
         return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
     }
 
-    /** بتتنادى كل ما صفحة تتفتح في المصحف. */
+    // ---------------- جلسة الورد + علامة الورد ----------------
+    private static final String K_WIRD_PAGE = "wird_page";
+    private static long sessionRequestedAt;
+    private static java.lang.ref.WeakReference<Object> sessionHost;
+
+    /** الكارت بينادي عليها قبل ما يفتح المصحف: المصحف اللي هيتفتح بعدها هو اللي بيتحسب من الورد. */
+    public static void requestSession() {
+        sessionRequestedAt = System.currentTimeMillis();
+    }
+
+    /** المصحف بينادي عليها أول ما يشتغل. لو الكارت هو اللي فتحه، بنفتكر المصحف ده. */
+    public static void onMushafBound(Object host) {
+        if (sessionRequestedAt > 0 && System.currentTimeMillis() - sessionRequestedAt < 15000L) {
+            sessionHost = new java.lang.ref.WeakReference<>(host);
+        }
+        sessionRequestedAt = 0;
+    }
+
+    public static boolean isWirdHost(Object host) {
+        return host != null && sessionHost != null && sessionHost.get() == host;
+    }
+
+    /** علامة الورد: آخر صفحة وصلت لها في قراءة الورد (0 = لسه ما بدأتش). */
+    public static int wirdPage(Context ctx) {
+        try {
+            return Math.max(0, sp(ctx).getInt(K_WIRD_PAGE, 0));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    public static void setWirdPage(Context ctx, int page) {
+        try {
+            sp(ctx).edit().putInt(K_WIRD_PAGE, Math.max(1, Math.min(604, page))).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** بتتنادى كل ما صفحة تتفتح في مصحف الورد. */
     public static void recordPage(Context ctx, int page) {
         if (ctx == null || page < 1) {
             return;
         }
+        setWirdPage(ctx, page);
         try {
             SharedPreferences p = sp(ctx);
             String today = today();

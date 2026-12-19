@@ -150,9 +150,9 @@ public final class QuranHomeBlock {
         }
 
         // الورد اليومي: شريط ثابت مستقل عن الكروت اللي بتتغير
-        final int[] wirdPage = {0};
+        final int[] wirdPage = {DailyWird.wirdPage(ctx)};
         final TextView[] wirdWhere = new TextView[1];
-        box.addView(wirdBar(ctx, wirdPage, wirdWhere));
+        box.addView(wirdBar(ctx, wirdPage, wirdWhere, quranInfo));
 
         // 2) قراءة مختارة: صف كروت بتتسحب أفقي (الأول حسب الوقت، وبعدها المواضيع بالدوران)
         box.addView(heading(ctx, "من القرآن الكريم", cGold));
@@ -248,13 +248,10 @@ public final class QuranHomeBlock {
                         if (pages == null || pages.isEmpty()) {
                             return;
                         }
-                        int page = pages.get(0).getPage();
-                        int[] bounds = quranInfo.getPageBounds(page);
-                        String[] names = ctx.getResources().getStringArray(R.array.sura_names);
-                        String sura = (bounds[0] >= 1 && bounds[0] <= names.length)
-                                ? names[bounds[0] - 1] : String.valueOf(bounds[0]);
-                        wirdPage[0] = page;
-                        wirdWhere[0].setText("سورة " + sura + " — صفحة " + ad(page));
+                        // لو الورد لسه ما بدأش: أول مرة بنفتح على آخر صفحة قريتها
+                        if (DailyWird.wirdPage(ctx) == 0) {
+                            wirdPage[0] = pages.get(0).getPage();
+                        }
                     }, err -> { }));
         }
 
@@ -493,7 +490,23 @@ public final class QuranHomeBlock {
 
     /** كارت عادي في الشريط (التمييز بيتحط عليه لما يبقى في النص). */
     /** شريط "الورد اليومي" الثابت: مكان آخر قراءة + تقدم النهارده. الضغط بيفتح المصحف، وزرار "تعديل" بيغيّر الهدف. */
-    private static View wirdBar(final Context ctx, final int[] pageRef, TextView[] whereOut) {
+    private static String wirdWhereText(Context ctx, QuranInfo quranInfo, int page) {
+        if (page <= 0) {
+            return "ابدأ وردك اليوم";
+        }
+        String sura = "";
+        try {
+            int[] bounds = quranInfo.getPageBounds(page);
+            String[] names = ctx.getResources().getStringArray(R.array.sura_names);
+            sura = (bounds[0] >= 1 && bounds[0] <= names.length) ? "سورة " + names[bounds[0] - 1] + " — " : "";
+        } catch (Exception ignored) {
+            // الاسم مش مهم لدرجة نوقّع الكارت
+        }
+        return "🔖 " + sura + "صفحة " + ad(page);
+    }
+
+    private static View wirdBar(final Context ctx, final int[] pageRef, TextView[] whereOut,
+                                final QuranInfo quranInfo) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackgroundResource(R.drawable.date_card_bg);
@@ -503,9 +516,11 @@ public final class QuranHomeBlock {
         c.setOnClickListener(v -> {
             try {
                 Intent it = new Intent(ctx, PagerActivity.class);
-                if (pageRef[0] > 0) {
-                    it.putExtra("page", pageRef[0]);
+                int target = DailyWird.wirdPage(ctx) > 0 ? DailyWird.wirdPage(ctx) : pageRef[0];
+                if (target > 0) {
+                    it.putExtra("page", target);
                 }
+                DailyWird.requestSession(); // المصحف ده بس هو اللي بيتحسب من الورد
                 ctx.startActivity(it);
             } catch (Exception ignored) {
                 // المصحف مش متاح دلوقتي
@@ -523,7 +538,8 @@ public final class QuranHomeBlock {
         head.addView(edit);
         c.addView(head);
 
-        TextView where = text(ctx, "ابدأ وردك اليوم", 12, color(ctx, R.color.text_primary), false);
+        final TextView where = text(ctx, wirdWhereText(ctx, quranInfo, DailyWird.wirdPage(ctx)), 12,
+                color(ctx, R.color.text_primary), false);
         where.setAlpha(0.75f);
         where.setMaxLines(1);
         where.setEllipsize(TextUtils.TruncateAt.END);
@@ -555,16 +571,40 @@ public final class QuranHomeBlock {
         };
         refresh.run();
         View.OnClickListener editGoal = v -> {
-            String[] labels = new String[DailyWird.CHOICES.length];
-            for (int i = 0; i < labels.length; i++) {
+            String[] labels = new String[DailyWird.CHOICES.length + 1];
+            for (int i = 0; i < DailyWird.CHOICES.length; i++) {
                 labels[i] = pagesWord(DailyWird.CHOICES[i]) + " في اليوم";
             }
+            labels[DailyWird.CHOICES.length] = "🔖 تغيير مكان علامة الورد";
             try {
                 new android.app.AlertDialog.Builder(ctx)
                         .setTitle("الورد اليومي: هدفك كل يوم")
                         .setItems(labels, (dlg, which) -> {
-                            DailyWird.setGoal(ctx, DailyWird.CHOICES[which]);
-                            refresh.run();
+                            if (which < DailyWird.CHOICES.length) {
+                                DailyWird.setGoal(ctx, DailyWird.CHOICES[which]);
+                                refresh.run();
+                                return;
+                            }
+                            final android.widget.EditText input = new android.widget.EditText(ctx);
+                            input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                            input.setHint("رقم الصفحة (١ إلى ٦٠٤)");
+                            new android.app.AlertDialog.Builder(ctx)
+                                    .setTitle("علامة الورد")
+                                    .setView(input)
+                                    .setPositiveButton("حفظ", (d2, w2) -> {
+                                        try {
+                                            int n = Integer.parseInt(input.getText().toString().trim());
+                                            if (n >= 1 && n <= 604) {
+                                                DailyWird.setWirdPage(ctx, n);
+                                                pageRef[0] = n;
+                                                where.setText(wirdWhereText(ctx, quranInfo, n));
+                                            }
+                                        } catch (NumberFormatException ignored) {
+                                            // رقم مش صحيح: مافيش تغيير
+                                        }
+                                    })
+                                    .setNegativeButton("إلغاء", null)
+                                    .show();
                         })
                         .show();
             } catch (Exception ignored) {
