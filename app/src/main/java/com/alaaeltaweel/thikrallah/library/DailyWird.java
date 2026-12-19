@@ -85,4 +85,11 @@ public final class DailyWird {
             return DEFAULT_GOAL;
         }
     }
+
+    public static void setGoal(Context ctx, int goal) {
+        try {
+            sp(ctx).edit().putInt(K_GOAL, Math.max(1, goal)).apply();
+        } catch (Exception ignored) {
+        }
+    }
 }
