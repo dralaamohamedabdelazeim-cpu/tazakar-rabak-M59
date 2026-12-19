@@ -28,7 +28,7 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
 
   private void onPageChanged(int page) {
     model.updateLatestPage(page);
-    if (host != null) {
+    if (host != null && com.alaaeltaweel.thikrallah.library.DailyWird.isWirdHost(host)) {
       com.alaaeltaweel.thikrallah.library.DailyWird.recordPage(host, page);
     }
 
@@ -50,6 +50,7 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
   @Override
   public void bind(PagerActivity what) {
     host = what;
+    com.alaaeltaweel.thikrallah.library.DailyWird.onMushafBound(what);
     minimumPage = Constants.NO_PAGE;
     maximumPage = Constants.NO_PAGE;
     lastPage = Constants.NO_PAGE;
