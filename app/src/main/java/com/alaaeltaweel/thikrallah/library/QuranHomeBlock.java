@@ -544,11 +544,34 @@ public final class QuranHomeBlock {
             int done = DailyWird.pagesToday(ctx);
             bar.setMax(goal);
             bar.setProgress(Math.min(done, goal));
+            DailyWird.markDoneIfReached(ctx);
             prog.setText(done >= goal ? "✓ أتممت وردك اليوم"
                     : "قرأت " + ad(done) + " من " + pagesWord(goal));
         };
         refresh.run();
         View.OnClickListener editGoal = v -> {
+            if (DailyWird.khatmaPerDay(ctx) > 0) {
+                // فيه ختمة شغالة: الهدف محسوب منها، وتعديله من شاشة الختمة
+                try {
+                    new android.app.AlertDialog.Builder(ctx)
+                            .setTitle("الورد اليومي")
+                            .setMessage("هدفك اليومي " + pagesWord(DailyWird.goal(ctx))
+                                    + "، محسوب من ختمتك (" + ad(DailyWird.khatmaDays(ctx))
+                                    + " يوم). لتغييره عدّل مدة الختمة.")
+                            .setPositiveButton("فتح الختمة", (dlg, w) -> {
+                                try {
+                                    ctx.startActivity(new Intent(ctx, WorshipTrackerActivity.class));
+                                } catch (Exception ignored) {
+                                    // الشاشة مش متاحة
+                                }
+                            })
+                            .setNegativeButton("إغلاق", null)
+                            .show();
+                } catch (Exception ignored) {
+                    // مفيش شاشة نعرض عليها
+                }
+                return;
+            }
             String[] labels = new String[DailyWird.CHOICES.length];
             for (int i = 0; i < labels.length; i++) {
                 labels[i] = pagesWord(DailyWird.CHOICES[i]) + " في اليوم";

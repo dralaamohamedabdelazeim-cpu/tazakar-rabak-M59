@@ -52,6 +52,7 @@ public final class DailyWird {
             }
             if (set.add(String.valueOf(page)) || !sameDay) {
                 p.edit().putString(K_DAY, today).putStringSet(K_PAGES, set).apply();
+                markDoneIfReached(ctx);
             }
         } catch (Exception ignored) {
             // العد مش مهم لدرجة إنه يوقّع المصحف
@@ -72,12 +73,72 @@ public final class DailyWird {
         }
     }
 
+    /** الهدف اليومي: لو فيه ختمة شغالة بنستخدم المطلوب منها، وإلا الهدف اليدوي. */
     public static int goal(Context ctx) {
+        int k = khatmaPerDay(ctx);
+        if (k > 0) {
+            return k;
+        }
+        return manualGoal(ctx);
+    }
+
+    public static int manualGoal(Context ctx) {
         try {
             int g = sp(ctx).getInt(K_GOAL, DEFAULT_GOAL);
             return g >= 1 ? g : DEFAULT_GOAL;
         } catch (Exception e) {
             return DEFAULT_GOAL;
+        }
+    }
+
+    // ---------------- الربط مع "متابعة الختمة والعبادات" (WorshipTrackerActivity) ----------------
+    private static final String TRACKER = "worship_tracker";
+    private static final int TOTAL_PAGES = 604;
+    private static final int BIT_WIRD = 1 << 3; // "ورد القرآن" هو العنصر الرابع في عبادات اليوم
+
+    private static SharedPreferences tracker(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(TRACKER, Context.MODE_PRIVATE);
+    }
+
+    /** المطلوب يوميًا من الختمة الشغالة (نفس حساب شاشة الختمة). 0 لو مفيش ختمة شغالة. */
+    public static int khatmaPerDay(Context ctx) {
+        try {
+            SharedPreferences t = tracker(ctx);
+            int pages = t.getInt("khatma_pages", 0);
+            long start = t.getLong("khatma_start", 0L);
+            if (start <= 0L || pages <= 0 || pages >= TOTAL_PAGES) {
+                return 0;
+            }
+            int targetDays = Math.max(1, t.getInt("khatma_target_days", 30));
+            int elapsed = (int) ((System.currentTimeMillis() - start) / 86400000L);
+            int daysLeft = Math.max(1, targetDays - elapsed);
+            return (int) Math.ceil((TOTAL_PAGES - pages) / (double) daysLeft);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    public static int khatmaDays(Context ctx) {
+        try {
+            return Math.max(1, tracker(ctx).getInt("khatma_target_days", 30));
+        } catch (Exception e) {
+            return 30;
+        }
+    }
+
+    /** لو خلّصت هدف النهارده، بنعلّم "ورد القرآن" في عبادات اليوم (بنعلّم بس، ومابنشيلش علامة أبدًا). */
+    public static void markDoneIfReached(Context ctx) {
+        try {
+            if (pagesToday(ctx) < goal(ctx)) {
+                return;
+            }
+            SharedPreferences t = tracker(ctx);
+            String key = "day_" + today();
+            int cur = t.getInt(key, 0);
+            if ((cur & BIT_WIRD) == 0) {
+                t.edit().putInt(key, cur | BIT_WIRD).apply();
+            }
+        } catch (Exception ignored) {
         }
     }
 
