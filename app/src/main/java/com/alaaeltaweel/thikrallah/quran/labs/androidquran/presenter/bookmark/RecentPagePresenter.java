@@ -19,6 +19,7 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
   private int minimumPage;
   private int maximumPage;
   private Disposable disposable;
+  private PagerActivity host; // عشان نسجّل الورد اليومي
 
   @Inject
   RecentPagePresenter(RecentPageModel model) {
@@ -27,6 +28,9 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
 
   private void onPageChanged(int page) {
     model.updateLatestPage(page);
+    if (host != null) {
+      com.alaaeltaweel.thikrallah.library.DailyWird.recordPage(host, page);
+    }
 
     lastPage = page;
     if (minimumPage == Constants.NO_PAGE) {
@@ -45,6 +49,7 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
 
   @Override
   public void bind(PagerActivity what) {
+    host = what;
     minimumPage = Constants.NO_PAGE;
     maximumPage = Constants.NO_PAGE;
     lastPage = Constants.NO_PAGE;
@@ -68,6 +73,7 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
 
   @Override
   public void unbind(PagerActivity what) {
+    host = null;
     disposable.dispose();
     saveAndReset();
   }
