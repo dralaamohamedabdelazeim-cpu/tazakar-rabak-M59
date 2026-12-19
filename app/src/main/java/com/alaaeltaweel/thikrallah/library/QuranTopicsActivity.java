@@ -79,6 +79,8 @@ public class QuranTopicsActivity extends AppCompatActivity
 
     private QuranTopicsData.Section section;
     private QuranTopicsData.Topic current; // null = قايمة المواضيع
+    private QuranTopicsData.Topic surahList; // موضوع كله سور (زي "سور مختارة"): بيتعرض قايمة، وكل سورة لوحدها
+    private QuranTopicsData.Ref openedSurah; // السورة المفتوحة حاليًا من القايمة دي (null = القايمة نفسها)
     private String[] suraNames;
     private Typeface hafsFont;
     private Typeface naskhFont;
@@ -226,7 +228,9 @@ public class QuranTopicsActivity extends AppCompatActivity
     }
 
     private void refreshAfterDownload() {
-        if (current != null) {
+        if (surahList != null && openedSurah != null) {
+            showOneSurah(openedSurah);
+        } else if (current != null) {
             showTopic(current);
         } else if (isHome) {
             showHome();
@@ -626,6 +630,12 @@ public class QuranTopicsActivity extends AppCompatActivity
     private static final int PAGE_SIZE = 30;
 
     private void showTopic(QuranTopicsData.Topic t) {
+        if (isSurahList(t)) {
+            showSurahList(t);
+            return;
+        }
+        surahList = null;
+        openedSurah = null;
         current = t;
         fxIndex = 0;
         LinearLayout root = newPage(t.title);
@@ -635,6 +645,50 @@ public class QuranTopicsActivity extends AppCompatActivity
         addStyleBar(root);
         root.addView(LibUi.text(this, ad(t.refs.length) + " موضع", 13, LibUi.GOLD));
         addRefCards(root, t, 0);
+    }
+
+    /** موضوع كله سور كاملة (كل مرجع بيبدأ من الآية 1 واسمه "سورة ...")؟ */
+    private static boolean isSurahList(QuranTopicsData.Topic t) {
+        if (t.refs.length < 2) {
+            return false;
+        }
+        for (QuranTopicsData.Ref r : t.refs) {
+            if (r.label == null || !r.label.startsWith("سورة ") || r.from != 1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** قايمة السور: كارت لكل سورة، والضغط عليها بيفتحها لوحدها. */
+    private void showSurahList(final QuranTopicsData.Topic t) {
+        current = t;
+        surahList = t;
+        openedSurah = null;
+        LinearLayout root = newPage(t.title);
+        root.addView(LibUi.text(this, ad(t.refs.length) + " سور، اختر السورة اللي تقرأها", 13, LibUi.GOLD));
+        for (final QuranTopicsData.Ref ref : t.refs) {
+            LinearLayout card = newCard();
+            card.setClickable(true);
+            TextView title = LibUi.text(this, ref.label, 19, LibUi.TEXT);
+            title.setTypeface(Typeface.DEFAULT_BOLD);
+            card.addView(title);
+            card.addView(LibUi.text(this, ad(ref.to - ref.from + 1) + " آية", 14, LibUi.GREY));
+            card.setOnClickListener(v -> showOneSurah(ref));
+            addWithMargin(root, card, 10);
+        }
+    }
+
+    /** سورة واحدة من القايمة (نصها وأزرارها). الرجوع بيرجّعك للقايمة. */
+    private void showOneSurah(QuranTopicsData.Ref ref) {
+        openedSurah = ref;
+        fxIndex = 0;
+        LinearLayout root = newPage(ref.label);
+        if (!quranFileUtils.hasArabicSearchDatabase(this)) {
+            addDownloadBanner(root);
+        }
+        addStyleBar(root);
+        addRefCard(root, ref);
     }
 
     /** المواضيع الطويلة (زي موسى) بتتعرض على دفعات عشان الشاشة ما تتقلش. */
@@ -924,6 +978,10 @@ public class QuranTopicsActivity extends AppCompatActivity
 
     @Override
     public void onBackPressed() {
+        if (surahList != null && openedSurah != null) {
+            showSurahList(surahList);
+            return;
+        }
         if (current != null) {
             if (isTopicMode) {
                 super.onBackPressed();
