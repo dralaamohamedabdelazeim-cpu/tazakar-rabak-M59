@@ -513,9 +513,16 @@ public final class QuranHomeBlock {
                 // المصحف مش متاح دلوقتي
             }
         });
+        LinearLayout head = new LinearLayout(ctx);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = text(ctx, "الورد اليومي", 16, color(ctx, R.color.text_primary), true);
         t.setMaxLines(1);
-        c.addView(t);
+        head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView edit = text(ctx, "تعديل", 12, color(ctx, R.color.brand_gold), true);
+        edit.setPadding(dp(ctx, 8), dp(ctx, 4), dp(ctx, 8), dp(ctx, 4));
+        head.addView(edit);
+        c.addView(head);
         TextView st = text(ctx, where, 12, color(ctx, R.color.text_primary), false);
         st.setAlpha(0.75f);
         st.setMaxLines(1);
@@ -588,7 +595,7 @@ public final class QuranHomeBlock {
                 // مفيش شاشة نعرض عليها
             }
         };
-        row.setOnClickListener(editGoal);
+        edit.setOnClickListener(editGoal); // الضغط على "تعديل" بس بيفتح الهدف، وباقي الكارت بيفتح المصحف
         c.setOnLongClickListener(v -> {
             editGoal.onClick(v);
             return true;

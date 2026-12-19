@@ -688,7 +688,55 @@ public class QuranTopicsActivity extends AppCompatActivity
             addDownloadBanner(root);
         }
         addStyleBar(root);
+        addSurahNav(root, ref);
         addRefCard(root, ref);
+    }
+
+    /** تنقل بين السور من جوه السورة المفتوحة: السابقة / القايمة / التالية. */
+    private void addSurahNav(LinearLayout root, QuranTopicsData.Ref ref) {
+        if (surahList == null) {
+            return;
+        }
+        int idx = -1;
+        for (int i = 0; i < surahList.refs.length; i++) {
+            if (surahList.refs[i] == ref) {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0) {
+            return;
+        }
+        final QuranTopicsData.Ref prev = idx > 0 ? surahList.refs[idx - 1] : null;
+        final QuranTopicsData.Ref next = idx < surahList.refs.length - 1 ? surahList.refs[idx + 1] : null;
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        LibUi.rtl(nav);
+        Button b1 = smallButton(prev == null ? "السابقة" : "السابقة: " + shortName(prev), v -> {
+            if (prev != null) {
+                showOneSurah(prev);
+            }
+        });
+        b1.setEnabled(prev != null);
+        b1.setAlpha(prev != null ? 1f : 0.4f);
+        nav.addView(b1);
+        nav.addView(smallButton("القايمة", v -> showSurahList(surahList)));
+        Button b3 = smallButton(next == null ? "التالية" : "التالية: " + shortName(next), v -> {
+            if (next != null) {
+                showOneSurah(next);
+            }
+        });
+        b3.setEnabled(next != null);
+        b3.setAlpha(next != null ? 1f : 0.4f);
+        nav.addView(b3);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = LibUi.dp(this, 8);
+        root.addView(nav, lp);
+    }
+
+    private static String shortName(QuranTopicsData.Ref r) {
+        return r.label != null && r.label.startsWith("سورة ") ? r.label.substring(5) : String.valueOf(r.label);
     }
 
     /** المواضيع الطويلة (زي موسى) بتتعرض على دفعات عشان الشاشة ما تتقلش. */
