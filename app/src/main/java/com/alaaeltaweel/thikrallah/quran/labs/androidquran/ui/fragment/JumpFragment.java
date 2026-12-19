@@ -89,6 +89,12 @@ public class JumpFragment extends DialogFragment {
       return handled;
     });
 
+    // الضغط على خانة السورة بيمسح الاسم ويعرض كل السور (من غير ما المستخدم يمسح بإيده)، والكتابة بتفلتر
+    suraInput.setOnClickListener(v -> {
+      suraInput.setText("");
+      suraInput.showDropDown();
+    });
+
     suraInput.setOnForceCompleteListener((v, position, rowId) -> {
       List<String> suraList = Arrays.asList(suras);
       String enteredText = suraInput.getText().toString();
@@ -98,6 +104,10 @@ public class JumpFragment extends DialogFragment {
         suraName = suraAdapter.getItem(position);
       } else if (suraList.contains(enteredText)) {
         suraName = enteredText;
+      } else if (enteredText.isEmpty() && suraInput.getTag() instanceof Integer
+          && (int) suraInput.getTag() >= 1 && (int) suraInput.getTag() <= suras.length) {
+        // المستخدم مسح الاسم عشان يشوف القايمة ومااختارش حاجة: نرجّع السورة اللي كانت مختارة
+        suraName = suras[(int) suraInput.getTag() - 1];
       } else if (suraAdapter.isEmpty()) {
         suraName = null; // leave to the next code
       } else { // maybe first initialization or invalid input
