@@ -515,12 +515,9 @@ public final class QuranHomeBlock {
         LinearLayout head = new LinearLayout(ctx);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = text(ctx, "الورد اليومي", 15, color(ctx, R.color.text_primary), true);
+        TextView t = text(ctx, "الورد اليومي", 16, color(ctx, R.color.text_primary), true);
         t.setMaxLines(1);
         head.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView prog = text(ctx, "", 12, color(ctx, R.color.brand_gold), true);
-        prog.setMaxLines(1);
-        head.addView(prog);
         final TextView edit = text(ctx, "تعديل", 12, color(ctx, R.color.brand_gold), true);
         edit.setPadding(dp(ctx, 10), dp(ctx, 4), dp(ctx, 2), dp(ctx, 4));
         head.addView(edit);
@@ -533,6 +530,11 @@ public final class QuranHomeBlock {
         whereOut[0] = where;
         c.addView(where);
 
+        final TextView prog = text(ctx, "", 12, color(ctx, R.color.brand_gold), true);
+        prog.setMaxLines(1);
+        prog.setPadding(0, dp(ctx, 6), 0, 0);
+        c.addView(prog);
+
         final android.widget.ProgressBar bar = new android.widget.ProgressBar(ctx, null,
                 android.R.attr.progressBarStyleHorizontal);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(color(ctx, R.color.brand_gold)));
@@ -540,7 +542,7 @@ public final class QuranHomeBlock {
                 androidx.core.graphics.ColorUtils.setAlphaComponent(color(ctx, R.color.text_primary), 50)));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 6));
-        blp.topMargin = dp(ctx, 6);
+        blp.topMargin = dp(ctx, 4);
         c.addView(bar, blp);
 
         final Runnable refresh = () -> {
@@ -548,34 +550,11 @@ public final class QuranHomeBlock {
             int done = DailyWird.pagesToday(ctx);
             bar.setMax(goal);
             bar.setProgress(Math.min(done, goal));
-            DailyWird.markDoneIfReached(ctx);
             prog.setText(done >= goal ? "✓ أتممت وردك اليوم"
                     : "قرأت " + ad(done) + " من " + pagesWord(goal));
         };
         refresh.run();
         View.OnClickListener editGoal = v -> {
-            if (DailyWird.khatmaPerDay(ctx) > 0) {
-                // فيه ختمة شغالة: الهدف محسوب منها، وتعديله من شاشة الختمة
-                try {
-                    new android.app.AlertDialog.Builder(ctx)
-                            .setTitle("الورد اليومي")
-                            .setMessage("هدفك اليومي " + pagesWord(DailyWird.goal(ctx))
-                                    + "، محسوب من ختمتك (" + ad(DailyWird.khatmaDays(ctx))
-                                    + " يوم). لتغييره عدّل مدة الختمة.")
-                            .setPositiveButton("فتح الختمة", (dlg, w) -> {
-                                try {
-                                    ctx.startActivity(new Intent(ctx, WorshipTrackerActivity.class));
-                                } catch (Exception ignored) {
-                                    // الشاشة مش متاحة
-                                }
-                            })
-                            .setNegativeButton("إغلاق", null)
-                            .show();
-                } catch (Exception ignored) {
-                    // مفيش شاشة نعرض عليها
-                }
-                return;
-            }
             String[] labels = new String[DailyWird.CHOICES.length];
             for (int i = 0; i < labels.length; i++) {
                 labels[i] = pagesWord(DailyWird.CHOICES[i]) + " في اليوم";
