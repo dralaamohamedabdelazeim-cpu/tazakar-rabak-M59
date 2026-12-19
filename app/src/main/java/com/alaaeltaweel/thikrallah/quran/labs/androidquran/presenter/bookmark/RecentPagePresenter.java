@@ -28,7 +28,7 @@ public class RecentPagePresenter implements Presenter<PagerActivity> {
 
   private void onPageChanged(int page) {
     model.updateLatestPage(page);
-    if (host != null && com.alaaeltaweel.thikrallah.library.DailyWird.isWirdHost(host)) {
+    if (host != null && com.alaaeltaweel.thikrallah.library.DailyWird.shouldRecord(host)) {
       com.alaaeltaweel.thikrallah.library.DailyWird.recordPage(host, page);
     }
 
