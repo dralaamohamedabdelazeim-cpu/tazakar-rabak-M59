@@ -234,29 +234,22 @@ public final class QuranHomeBlock {
         box.addView(hs, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // "تابع القراءة": آخر صفحة فتحتها في المصحف، كارت أول الشريط (بيظهر لما يتحمل)
+        // "الورد اليومي": آخر صفحة فتحتها + تقدمك النهارده، كارت أول الشريط (بيظهر لما يتحمل)
         if (bookmarks != null && quranInfo != null) {
             d.add(Single.fromCallable(() -> bookmarks.getRecentPages())
                     .subscribeOn(Schedulers.io())
                     .observeOn(AndroidSchedulers.mainThread())
                     .subscribe(pages -> {
-                        if (pages == null || pages.isEmpty()) {
-                            return;
+                        int page = (pages == null || pages.isEmpty()) ? 0 : pages.get(0).getPage();
+                        String where = "ابدأ وردك اليوم";
+                        if (page > 0) {
+                            int[] bounds = quranInfo.getPageBounds(page);
+                            String[] names = ctx.getResources().getStringArray(R.array.sura_names);
+                            String sura = (bounds[0] >= 1 && bounds[0] <= names.length)
+                                    ? names[bounds[0] - 1] : String.valueOf(bounds[0]);
+                            where = "سورة " + sura + " — صفحة " + ad(page);
                         }
-                        final int page = pages.get(0).getPage();
-                        int[] bounds = quranInfo.getPageBounds(page);
-                        String[] names = ctx.getResources().getStringArray(R.array.sura_names);
-                        String sura = (bounds[0] >= 1 && bounds[0] <= names.length)
-                                ? names[bounds[0] - 1] : String.valueOf(bounds[0]);
-                        strip.addView(stripCard(ctx, "تابع القراءة",
-                                "سورة " + sura + " — صفحة " + ad(page), v -> {
-                                    try {
-                                        ctx.startActivity(new Intent(ctx, PagerActivity.class)
-                                                .putExtra("page", page));
-                                    } catch (Exception ignored) {
-                                        // المصحف مش متاح دلوقتي
-                                    }
-                                }), 0);
+                        strip.addView(wirdCard(ctx, where, page), 0);
                         hs.post(() -> {
                             View f = strip.getChildAt(Math.min(start + 1, strip.getChildCount() - 1));
                             hs.scrollTo(f.getLeft() + f.getWidth() / 2 - hs.getWidth() / 2, 0);
@@ -271,8 +264,8 @@ public final class QuranHomeBlock {
     }
 
     /**
-     * صفحة "فائدة اليوم": نفس المحتوى اللي بيوصل في إشعار فوائد اليوم (آية أو حديث أو اسم من أسماء الله أو دعاء)،
-     * وبتتغير مع مواعيد الإشعارات اللي في الإعدادات. لو الفوائد مقفولة بنعرض آية اليوم المختارة.
+     * صفحة "فائدة اليوم": آية أو حديث أو اسم من أسماء الله أو دعاء، بتتغير كل ساعتين بجدول مستقل عن الإشعارات،
+     * على أنواع فوائد اليوم المفعّلة في الإعدادات. لو مفيش نوع مفعّل بنعرض آية اليوم المختارة.
      */
     private static View benefitPage(final Context ctx, final CompositeDisposable d,
                                     final ArabicDatabaseUtils db, final QuranFileUtils files) {
@@ -499,6 +492,100 @@ public final class QuranHomeBlock {
     }
 
     /** كارت عادي في الشريط (التمييز بيتحط عليه لما يبقى في النص). */
+    /** كارت "الورد اليومي": مكان آخر قراءة + شريط تقدم النهارده. الضغط بيفتح المصحف، وضغطة على الشريط بتغيّر الهدف. */
+    private static View wirdCard(final Context ctx, String where, final int page) {
+        LinearLayout c = new LinearLayout(ctx);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_VERTICAL);
+        c.setBackgroundResource(R.drawable.date_card_bg);
+        c.setTag(Boolean.FALSE);
+        c.setPadding(dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
+        c.setClickable(true);
+        c.setFocusable(true);
+        c.setOnClickListener(v -> {
+            try {
+                Intent it = new Intent(ctx, PagerActivity.class);
+                if (page > 0) {
+                    it.putExtra("page", page);
+                }
+                ctx.startActivity(it);
+            } catch (Exception ignored) {
+                // المصحف مش متاح دلوقتي
+            }
+        });
+        TextView t = text(ctx, "الورد اليومي", 16, color(ctx, R.color.text_primary), true);
+        t.setMaxLines(1);
+        c.addView(t);
+        TextView st = text(ctx, where, 12, color(ctx, R.color.text_primary), false);
+        st.setAlpha(0.75f);
+        st.setMaxLines(1);
+        st.setEllipsize(TextUtils.TruncateAt.END);
+        c.addView(st);
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(0, dp(ctx, 6), 0, 0);
+        final TextView prog = text(ctx, "", 12, color(ctx, R.color.brand_gold), true);
+        prog.setMaxLines(1);
+        row.addView(prog);
+        final android.widget.ProgressBar bar = new android.widget.ProgressBar(ctx, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(color(ctx, R.color.brand_gold)));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(color(ctx, R.color.text_primary), 50)));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 6));
+        blp.topMargin = dp(ctx, 4);
+        row.addView(bar, blp);
+        c.addView(row);
+
+        final Runnable refresh = () -> {
+            int goal = DailyWird.goal(ctx);
+            int done = DailyWird.pagesToday(ctx);
+            bar.setMax(goal);
+            bar.setProgress(Math.min(done, goal));
+            prog.setText(done >= goal ? "✓ أتممت وردك اليوم"
+                    : "قرأت " + ad(done) + " من " + pagesWord(goal));
+        };
+        refresh.run();
+        View.OnClickListener editGoal = v -> {
+            String[] labels = new String[DailyWird.CHOICES.length];
+            for (int i = 0; i < labels.length; i++) {
+                labels[i] = pagesWord(DailyWird.CHOICES[i]) + " في اليوم";
+            }
+            try {
+                new android.app.AlertDialog.Builder(ctx)
+                        .setTitle("الورد اليومي: هدفك كل يوم")
+                        .setItems(labels, (dlg, which) -> {
+                            DailyWird.setGoal(ctx, DailyWird.CHOICES[which]);
+                            refresh.run();
+                        })
+                        .show();
+            } catch (Exception ignored) {
+                // مفيش شاشة نعرض عليها
+            }
+        };
+        row.setOnClickListener(editGoal);
+        c.setOnLongClickListener(v -> {
+            editGoal.onClick(v);
+            return true;
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, CARD_W), dp(ctx, CARD_H));
+        lp.setMargins(dp(ctx, 10), 0, dp(ctx, 10), 0);
+        c.setLayoutParams(lp);
+        return c;
+    }
+
+    private static String pagesWord(int n) {
+        if (n == 1) {
+            return "صفحة واحدة";
+        }
+        if (n == 2) {
+            return "صفحتين";
+        }
+        return ad(n) + (n <= 10 ? " صفحات" : " صفحة");
+    }
+
     private static View stripCard(Context ctx, String title, String sub, View.OnClickListener l) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
