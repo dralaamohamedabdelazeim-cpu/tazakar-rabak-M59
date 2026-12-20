@@ -126,6 +126,17 @@
     android:taskAffinity=""
     android:theme="@style/AppTheme" />
 
+        <activity
+            android:name="com.alaaeltaweel.thikrallah.Notification.IqamaScreenActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme" />
+
         <service
             android:name="com.alaaeltaweel.thikrallah.Notification.ThikrService"
             android:enabled="true"
