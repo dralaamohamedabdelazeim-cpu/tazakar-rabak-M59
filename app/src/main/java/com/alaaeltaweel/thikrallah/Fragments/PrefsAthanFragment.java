@@ -34,6 +34,33 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		initSummary(getPreferenceScreen());
 		setupAnnounceAll();
 		setupEidScreen();
+		styleAsCards();
+	}
+
+	/** كل بند في كارت مدوّر وعناوين الأقسام صغيرة، زي تبويب التذكير */
+	private void styleAsCards() {
+		try {
+			styleGroup(getPreferenceScreen());
+		} catch (Exception ignored) {
+			// لو حصل أي حاجة، الشاشة تفضل بشكلها القديم
+		}
+	}
+
+	private void styleGroup(PreferenceGroup group) {
+		for (int i = 0; i < group.getPreferenceCount(); i++) {
+			Preference p = group.getPreference(i);
+			p.setIconSpaceReserved(false);
+			if (p instanceof PreferenceGroup) {
+				if (p instanceof androidx.preference.PreferenceCategory) {
+					p.setLayoutResource(R.layout.pref_section_title);
+				}
+				styleGroup((PreferenceGroup) p);
+			} else if (p instanceof com.alaaeltaweel.thikrallah.Utilities.SeekBarPreference) {
+				p.setLayoutResource(R.layout.pref_seekbar_card);
+			} else {
+				p.setLayoutResource(R.layout.pref_row_round);
+			}
+		}
 	}
 
 	/** بند تكبيرات العيد بيفتح شاشته المستقلة */
