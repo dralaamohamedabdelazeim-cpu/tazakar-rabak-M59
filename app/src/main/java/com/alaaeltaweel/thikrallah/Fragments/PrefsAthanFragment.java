@@ -68,22 +68,7 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 				return true;
 			});
 		}
-		for (final String k : ATHAN_TYPE_KEYS) {
-			final Preference p = findPreference(k);
-			if (p == null) continue;
-			p.setOnPreferenceClickListener(preference -> {
-				try {
-					startActivity(new Intent(requireContext(),
-							com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.class)
-							.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_KEY, k)
-							.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_TITLE,
-									String.valueOf(preference.getTitle())));
-					return true;
-				} catch (Exception e) {
-					return false; // لو فشل، القايمة العادية تفتح
-				}
-			});
-		}
+		// فتح شاشة الكروت بيحصل في onDisplayPreferenceDialog (قبل ما القايمة القديمة تظهر)
 	}
 
 	/** بعد الرجوع من شاشة الاختيار: نحدّث القيمة المعروضة */
@@ -162,6 +147,27 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		super.onAttach(context);
 		MainActivity.setLocale(context);
 	}
+	/** شبكة أمان: لو القايمة العادية اتطلبت لأي سبب لبنود الأذان، نفتح شاشة الكروت بدلها */
+	@Override
+	public void onDisplayPreferenceDialog(Preference preference) {
+		String key = preference.getKey();
+		for (String k : ATHAN_TYPE_KEYS) {
+			if (k.equals(key)) {
+				try {
+					startActivity(new Intent(requireContext(),
+							com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.class)
+							.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_KEY, k)
+							.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_TITLE,
+									String.valueOf(preference.getTitle())));
+					return;
+				} catch (Exception e) {
+					break; // لو فشل، القايمة العادية تفتح
+				}
+			}
+		}
+		super.onDisplayPreferenceDialog(preference);
+	}
+
 	@Override
 	public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
 
