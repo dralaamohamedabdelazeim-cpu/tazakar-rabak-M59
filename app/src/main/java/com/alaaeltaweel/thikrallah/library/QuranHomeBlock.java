@@ -152,8 +152,7 @@ public final class QuranHomeBlock {
         // الورد اليومي: شريط ثابت مستقل عن الكروت اللي بتتغير
         final int[] wirdPage = {DailyWird.wirdPage(ctx)};
         final TextView[] wirdWhere = new TextView[1];
-        final LinearLayout[] wirdChips = new LinearLayout[1];
-        box.addView(wirdBar(ctx, wirdPage, wirdWhere, quranInfo, wirdChips, bookmarks));
+        box.addView(wirdBar(ctx, wirdPage, wirdWhere, quranInfo, bookmarks));
 
         // 2) قراءة مختارة: صف كروت بتتسحب أفقي (الأول حسب الوقت، وبعدها المواضيع بالدوران)
         box.addView(heading(ctx, "من القرآن الكريم", cGold));
@@ -254,11 +253,6 @@ public final class QuranHomeBlock {
                             wirdPage[0] = pages.get(0).getPage();
                         }
                     }, err -> { }));
-            // علاماتك المرجعية (آخر ٣) تحت الورد
-            d.add(Single.fromCallable(() -> bookmarks.getBookmarks(BookmarksDBAdapter.SORT_DATE_ADDED))
-                    .subscribeOn(Schedulers.io())
-                    .observeOn(AndroidSchedulers.mainThread())
-                    .subscribe(list -> fillWirdChips(ctx, wirdChips[0], list, quranInfo), err -> { }));
         }
 
         // ظهور هادي
@@ -628,7 +622,7 @@ public final class QuranHomeBlock {
     }
 
     private static View wirdBar(final Context ctx, final int[] pageRef, TextView[] whereOut,
-                                final QuranInfo quranInfo, LinearLayout[] chipsOut,
+                                final QuranInfo quranInfo,
                                 final BookmarksDBAdapter bookmarks) {
         LinearLayout c = new LinearLayout(ctx);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -683,15 +677,6 @@ public final class QuranHomeBlock {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(ctx, 6));
         blp.topMargin = dp(ctx, 4);
         c.addView(bar, blp);
-
-        LinearLayout chips = new LinearLayout(ctx);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        chips.setVisibility(View.GONE);
-        LinearLayout.LayoutParams clpChips = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clpChips.topMargin = dp(ctx, 10);
-        c.addView(chips, clpChips);
-        chipsOut[0] = chips;
 
         final Runnable refresh = () -> {
             int goal = DailyWird.goal(ctx);
