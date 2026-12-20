@@ -147,6 +147,11 @@
             android:exported="false"
             android:theme="@style/AppTheme" />
 
+        <activity
+            android:name="com.alaaeltaweel.thikrallah.Notification.PrayerTimesAdjustActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+
         <service
             android:name="com.alaaeltaweel.thikrallah.Notification.ThikrService"
             android:enabled="true"
