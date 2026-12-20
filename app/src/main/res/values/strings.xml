@@ -199,15 +199,15 @@
 
     <string name="prayer_reminder_type_viberate">اهتزاز</string>
     <string name="prayer_reminder_type_ring">رنة اتصال</string>
-    <string name="prayer_reminder_type_athan_1">اذان 1</string>
+    <string name="prayer_reminder_type_athan_1">اذان 1 — مكة المكرمة</string>
     <string name="prayer_reminder_type_athan_2">اذان 2</string>
     <string name="prayer_reminder_type_athan_3">اذان 3</string>
-    <string name="prayer_reminder_type_athan_4">اذان 4</string>
+    <string name="prayer_reminder_type_athan_4">اذان 4 — الحصري</string>
     <string name="prayer_reminder_type_athan_5">اذان 5</string>
-    <string name="prayer_reminder_type_athan_6">اذان 6</string>
-    <string name="prayer_reminder_type_athan_7">اذان 7</string>
-    <string name="prayer_reminder_type_athan_8">اذان 8</string>
-    <string name="prayer_reminder_type_athan_9">اذان 9</string>
+    <string name="prayer_reminder_type_athan_6">اذان 6 — محمد رفعت (٢)</string>
+    <string name="prayer_reminder_type_athan_7">اذان 7 — عبد الباسط</string>
+    <string name="prayer_reminder_type_athan_8">اذان 8 — محمد رفعت (القاهرة)</string>
+    <string name="prayer_reminder_type_athan_9">اذان 9 — النقشبندي</string>
     <string name="prayer_reminder_type_athan_10">اذان 10</string>
     <string name="prayer_reminder_type_athan_11">اذان 11</string>
     <string name="prayer_reminder_type_takbeer_1">تكبير 1</string>
