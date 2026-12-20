@@ -495,5 +495,20 @@ private void startReminderSound(Context context, String kind, String prayerKey, 
     }
     private void showIqamaNotification(Context context, String prayerKey, int soundChoice) {
         startReminderSound(context, PrayerReminderSoundService.KIND_IQAMA, prayerKey, soundChoice);
+        // "شاشة كاملة": بنفتح شاشة الإقامة فوق الصوت (الافتراضي إشعار وصوت فقط زي ما كان)
+        try {
+            String mode = PreferenceManager.getDefaultSharedPreferences(context)
+                    .getString("iqama_display", "notification");
+            if ("screen".equals(mode) && !CallStateHelper.isRealCall(context)) {
+                Intent screen = new Intent(context, IqamaScreenActivity.class)
+                        .putExtra(IqamaScreenActivity.EXTRA_PRAYER, prayerKey)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                context.startActivity(screen);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Iqama screen failed to open: " + e.getMessage());
+        }
     }
 }
