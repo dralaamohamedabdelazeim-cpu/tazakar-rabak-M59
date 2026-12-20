@@ -3,11 +3,15 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="48dp"
-    android:paddingLeft="16dp"
-    android:paddingRight="16dp"
+    android:layout_height="44dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginTop="14dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="2dp"
+    android:paddingLeft="18dp"
+    android:paddingRight="18dp"
     android:orientation="horizontal"
-    android:background="@drawable/list_header_background">
+    android:background="@drawable/quran_header_card">
 
     <TextView
         android:id="@+id/title"
@@ -16,6 +20,7 @@
         android:layout_gravity="center_vertical"
         android:textColor="@color/header_text_color"
         android:textSize="16sp"
+        android:textStyle="bold"
         tools:text="Juz' 1"/>
 
     <TextView
@@ -24,6 +29,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
         android:textColor="@color/sura_number_color"
-        android:textSize="16sp"
+        android:textSize="15sp"
         tools:text="1"/>
 </com.alaaeltaweel.thikrallah.quran.labs.androidquran.widgets.QuranHeaderView>
