@@ -99,6 +99,24 @@ public class PrayTime {
     private double[] prayerTimesCurrent;
     private int[] offsets;
 
+    /** أسماء مفاتيح ضبط المواقيت بنفس ترتيب المصفوفة: فجر، شروق، ظهر، عصر، غروب، مغرب، عشاء */
+    public static final String[] ADJUST_KEYS = {"fajr", "sunrise", "dhuhr", "asr", "sunset", "maghrib", "isha"};
+
+    /** الدقايق اللي المستخدم ضافها أو نقصها لكل صلاة (prayer_adjust_*)، والافتراضي صفر */
+    public static int[] userOffsets(Context context) {
+        int[] o = new int[7];
+        try {
+            android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
+            for (int i = 0; i < 7; i++) {
+                if (i == 4) continue; // الغروب مش بيتعدل لوحده
+                o[i] = sp.getInt("prayer_adjust_" + ADJUST_KEYS[i], 0);
+            }
+        } catch (Exception ignored) {
+            // نرجع للصفر
+        }
+        return o;
+    }
+
     public static PrayTime instancePrayTime(Context context){
         //Log.d("prayerTimes", "testing");
         PrayTime prayers = new PrayTime();
@@ -111,7 +129,7 @@ public class PrayTime {
         prayers.setAsrJuristic(asr_calc_method);
         int high_latitude_adjustment=Integer.parseInt(PreferenceManager.getDefaultSharedPreferences(context).getString("adjustment_method","0"));
         prayers.setAdjustHighLats(high_latitude_adjustment);
-        int[] offsets = {0, 0, 0, 0, 0, 0, 0}; // {Fajr,Sunrise,Dhuhr,Asr,Sunset,Maghrib,Isha}
+        int[] offsets = userOffsets(context); // {Fajr,Sunrise,Dhuhr,Asr,Sunset,Maghrib,Isha}
 
         prayers.tune(offsets);
         return prayers;
@@ -304,7 +322,7 @@ public class PrayTime {
         double latitude =  Double.parseDouble(MainActivity.getLatitude(context));
         double longitude = Double.parseDouble(MainActivity.getLongitude(context));
         double timezone = getCurrentTimezoneOffset();
-        offsets=new int[]{0,0,0,0,0,0,0};
+        offsets = userOffsets(context);
         if(getCalcMethod()==CALC_METHOD_OMAN){
             offsets[2]= offsets[2]+5;
             offsets[3]= offsets[3]+5;
@@ -344,7 +362,7 @@ public class PrayTime {
         double latitude = Double.parseDouble(MainActivity.getLatitude(context));
         double longitude = Double.parseDouble(MainActivity.getLongitude(context));
         double timezone = TimeZone.getDefault().getOffset(cal.getTimeInMillis()) / 3600000.0;
-        offsets = new int[]{0, 0, 0, 0, 0, 0, 0};
+        offsets = userOffsets(context);
         if (getCalcMethod() == CALC_METHOD_OMAN) {
             offsets[2] = offsets[2] + 5;
             offsets[3] = offsets[3] + 5;
