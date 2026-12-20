@@ -22,6 +22,12 @@
             android:entryValues="@array/athan_adjustment_methods_values"
             android:key="adjustment_method"
             android:title="@string/high_latitude_adjustment"/>
+
+        <Preference
+            android:persistent="false"
+            android:key="prayer_times_adjust"
+            android:title="ضبط مواقيت الأذان"
+            android:summary="زوّد أو نقّص دقايق لكل صلاة" />
     </PreferenceCategory>
     <PreferenceCategory
         android:title="@string/athan_type"
