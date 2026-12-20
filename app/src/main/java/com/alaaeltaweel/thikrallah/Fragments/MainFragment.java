@@ -126,6 +126,7 @@ public class MainFragment extends Fragment {
         Button button_radio = (Button) view.findViewById(R.id.button_radio);
         Button button_library = (Button) view.findViewById(R.id.button_library);
         Button button_tools = (Button) view.findViewById(R.id.button_tools);
+        Button button_tasbih = (Button) view.findViewById(R.id.button_tasbih);
         
         // ✅ Views التاريخ والرمضان
         textGregorianDate  = view.findViewById(R.id.text_gregorian_date);
@@ -214,6 +215,8 @@ public class MainFragment extends Fragment {
         });
         button_tools.setOnClickListener(v -> startActivity(
                 new Intent(v.getContext(), com.alaaeltaweel.thikrallah.library.MuslimToolsActivity.class)));
+        if (button_tasbih != null) button_tasbih.setOnClickListener(v -> startActivity(
+                new Intent(v.getContext(), com.alaaeltaweel.thikrallah.library.TasbihListActivity.class)));
         button_library.setOnClickListener(v -> {
             Intent intent = new Intent();
             intent.setClass(v.getContext(), LibraryActivity.class);

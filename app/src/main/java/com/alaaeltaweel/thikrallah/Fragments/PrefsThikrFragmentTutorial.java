@@ -39,25 +39,6 @@ public class PrefsThikrFragmentTutorial extends PreferenceFragmentCompat impleme
 		initSummary(getPreferenceScreen());
 	}
 
-	/** اختيار الأذان بيفتح شاشة الكروت بدل القايمة القديمة (زي شاشة إعدادات الأذان) */
-	@Override
-	public void onDisplayPreferenceDialog(Preference preference) {
-		String key = preference.getKey();
-		if (key != null && key.endsWith("_reminder_type") && !key.startsWith("general")) {
-			try {
-				startActivity(new Intent(requireContext(),
-						com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.class)
-						.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_KEY, key)
-						.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_TITLE,
-								String.valueOf(preference.getTitle())));
-				return;
-			} catch (Exception ignored) {
-				// لو فشل، القايمة العادية تفتح
-			}
-		}
-		super.onDisplayPreferenceDialog(preference);
-	}
-
 	@Override
 	public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
 
@@ -205,6 +186,20 @@ public class PrefsThikrFragmentTutorial extends PreferenceFragmentCompat impleme
 
 	@Override
 	public void onDisplayPreferenceDialog(Preference preference) {
+		// اختيار الأذان بيفتح شاشة الكروت بدل القايمة القديمة (زي شاشة إعدادات الأذان)
+		String prefKey = preference.getKey();
+		if (prefKey != null && prefKey.endsWith("_reminder_type") && !prefKey.startsWith("general")) {
+			try {
+				startActivity(new Intent(requireContext(),
+						com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.class)
+						.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_KEY, prefKey)
+						.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_TITLE,
+								String.valueOf(preference.getTitle())));
+				return;
+			} catch (Exception ignored) {
+				// لو فشل، القايمة العادية تفتح
+			}
+		}
 		DialogFragment dialogFragment = null;
 		if (preference instanceof TimePreference) {
 			dialogFragment = TimePreferenceUI.newInstance(preference);
