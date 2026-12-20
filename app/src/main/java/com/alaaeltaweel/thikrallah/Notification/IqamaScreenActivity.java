@@ -119,7 +119,8 @@ public class IqamaScreenActivity extends Activity {
         LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
         b1.topMargin = dp(48);
-        root.addView(button("إيقاف الصوت وإغلاق", true, v -> {
+        root.addView(button("إغلاق", true, v -> {
+            // زرار واحد: بيوقف الصوت وبيقفل الشاشة
             try {
                 startService(new Intent(this, PrayerReminderSoundService.class)
                         .setAction(PrayerReminderSoundService.ACTION_STOP));
@@ -128,11 +129,6 @@ public class IqamaScreenActivity extends Activity {
             }
             finish();
         }), b1);
-
-        LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        b2.topMargin = dp(12);
-        root.addView(button("إغلاق", false, v -> finish()), b2);
         return root;
     }
 

@@ -323,6 +323,14 @@ public class PrayerReminderSoundService extends Service {
         return Math.max(0f, Math.min(1f, level / 100f));
     }
 
+    /** مستوى صوت الإقامة لصلاة معينة؛ لو مفيش قيمة محفوظة بيرجع للسلوك القديم (٧٠٪ من صوت الأذان) */
+    private float iqamaVolume(String prayer) {
+        int level = PreferenceManager.getDefaultSharedPreferences(this)
+                .getInt("iqama_volume_" + prayer, -1);
+        if (level < 0) return athanVolume() * 0.7f;
+        return Math.max(0f, Math.min(1f, level / 100f));
+    }
+
     private void playSound(String kind, String prayer, int iqamaSound) {
         releasePlayer();
         int res;
@@ -341,7 +349,8 @@ public class PrayerReminderSoundService extends Service {
             p.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
             // الإقامة بتاخد "مستوى صوت الأذان"، و"اقتربت الصلاة" فاضلة على "مستوى صوت التذكير"
-            float rv = isTakbeer(kind) ? athanVolume() : athanVolume() * 0.7f;
+            float rv = isTakbeer(kind) ? athanVolume()
+                    : KIND_IQAMA.equals(kind) ? iqamaVolume(prayer) : athanVolume() * 0.7f;
             p.setVolume(rv, rv);
             p.setOnCompletionListener(mp -> finishAndStop());
             p.setOnErrorListener((mp, what, extra) -> {
