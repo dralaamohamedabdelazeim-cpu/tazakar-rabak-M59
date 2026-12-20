@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="iqama_display_entries">
+        <item>إشعار وصوت فقط</item>
+        <item>شاشة كاملة</item>
+    </string-array>
+    <string-array name="iqama_display_values">
+        <item>notification</item>
+        <item>screen</item>
+    </string-array>
+</resources>
