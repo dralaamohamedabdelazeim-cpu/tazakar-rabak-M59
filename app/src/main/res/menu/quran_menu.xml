@@ -32,5 +32,6 @@
           app:showAsAction="ifRoom" />
     <item android:id="@+id/help"
           android:title="@string/menu_help"
+          android:visible="false"
           app:showAsAction="never"/>
 </menu>
