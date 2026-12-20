@@ -44,6 +44,18 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 
 	/** اختيار الأذان بيفتح شاشة كروت (دايرة اختيار + ▶ معاينة) بدل القايمة العادية */
 	private void setupAthanPickers() {
+		Preference iqamaVol = findPreference("iqama_volume_screen");
+		if (iqamaVol != null) {
+			iqamaVol.setOnPreferenceClickListener(preference -> {
+				try {
+					startActivity(new Intent(requireContext(),
+							com.alaaeltaweel.thikrallah.Notification.IqamaVolumeActivity.class));
+				} catch (Exception ignored) {
+					// الشاشة مش متاحة
+				}
+				return true;
+			});
+		}
 		for (final String k : ATHAN_TYPE_KEYS) {
 			final Preference p = findPreference(k);
 			if (p == null) continue;
