@@ -35,6 +35,47 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
 		setupAnnounceAll();
 		setupEidScreen();
 		styleAsCards();
+		setupAthanPickers();
+	}
+
+	private static final String[] ATHAN_TYPE_KEYS = {
+			"fajr_reminder_type", "duhr_reminder_type", "asr_reminder_type",
+			"maghrib_reminder_type", "isha_reminder_type"};
+
+	/** اختيار الأذان بيفتح شاشة كروت (دايرة اختيار + ▶ معاينة) بدل القايمة العادية */
+	private void setupAthanPickers() {
+		for (final String k : ATHAN_TYPE_KEYS) {
+			final Preference p = findPreference(k);
+			if (p == null) continue;
+			p.setOnPreferenceClickListener(preference -> {
+				try {
+					startActivity(new Intent(requireContext(),
+							com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.class)
+							.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_KEY, k)
+							.putExtra(com.alaaeltaweel.thikrallah.Notification.AthanPickerActivity.EXTRA_TITLE,
+									String.valueOf(preference.getTitle())));
+					return true;
+				} catch (Exception e) {
+					return false; // لو فشل، القايمة العادية تفتح
+				}
+			});
+		}
+	}
+
+	/** بعد الرجوع من شاشة الاختيار: نحدّث القيمة المعروضة */
+	private void syncAthanPickers() {
+		SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(
+				requireContext().getApplicationContext());
+		for (String k : ATHAN_TYPE_KEYS) {
+			Preference p = findPreference(k);
+			if (p instanceof ListPreference) {
+				String v = sp.getString(k, ((ListPreference) p).getValue());
+				if (v != null && !v.equals(((ListPreference) p).getValue())) {
+					((ListPreference) p).setValue(v);
+				}
+				p.setSummary(((ListPreference) p).getEntry());
+			}
+		}
 	}
 
 	/** كل بند في كارت مدوّر وعناوين الأقسام صغيرة، زي تبويب التذكير */
@@ -165,6 +206,11 @@ public class PrefsAthanFragment extends PreferenceFragmentCompat implements OnSh
     public void onResume() {
         super.onResume();
         getPreferenceManager().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
+        try {
+            syncAthanPickers();
+        } catch (Exception ignored) {
+            // مش مهم لو مفيش شاشة
+        }
         logScreen();
     }
 
