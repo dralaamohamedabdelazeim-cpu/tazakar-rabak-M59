@@ -855,6 +855,9 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
         // ✅ معالجة MEDIA_PLAYER_STOP قبل أي حاجة تانية
 
         if (action == MEDIA_PLAYER_STOP) {
+            // لازم startForeground قبل أي خروج، حتى لو الأمر إيقاف: لو الخدمة اتعملت من جديد بعد ما خلصت
+            // (الأذان خلص وبعدها جه أمر إيقاف) أندرويد بيقفل التطبيق بـ RemoteServiceException
+            satisfyForegroundRequirement();
 
             Timber.d("MEDIA_PLAYER_STOP called - stopping athan");
 
