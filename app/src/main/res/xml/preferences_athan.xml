@@ -50,6 +50,10 @@
             android:key="iqama_display"
             android:title="طريقة عرض الإقامة"
             android:summary="%s" />
+        <Preference
+            android:key="iqama_volume_screen"
+            android:title="مستوى صوت الإقامة"
+            android:summary="اضبط مستوى الصوت لكل صلاة" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="gradual_volume"
