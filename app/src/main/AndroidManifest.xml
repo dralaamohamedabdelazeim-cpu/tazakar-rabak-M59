@@ -448,6 +448,14 @@
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:exported="false"
       android:theme="@style/AppTheme" />
+  <activity android:name="com.alaaeltaweel.thikrallah.library.TasbihListActivity"
+      android:configChanges="orientation|screenSize|keyboardHidden"
+      android:exported="false"
+      android:theme="@style/AppTheme" />
+  <activity android:name="com.alaaeltaweel.thikrallah.library.TasbihActivity"
+      android:configChanges="orientation|screenSize|keyboardHidden"
+      android:exported="false"
+      android:theme="@style/AppTheme" />
   <activity android:name="com.alaaeltaweel.thikrallah.library.HajjGuideActivity"
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:exported="false"
