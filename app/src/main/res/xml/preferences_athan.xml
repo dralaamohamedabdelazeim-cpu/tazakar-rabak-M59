@@ -43,6 +43,13 @@
             android:key="show_athan_screen"
             android:title="إظهار شاشة الأذان"
             android:summary="لو قفلتها، الأذان يشتغل بالصوت من غير ما الشاشة تفتح" />
+        <androidx.preference.ListPreference
+            android:defaultValue="notification"
+            android:entries="@array/iqama_display_entries"
+            android:entryValues="@array/iqama_display_values"
+            android:key="iqama_display"
+            android:title="طريقة عرض الإقامة"
+            android:summary="%s" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="gradual_volume"
