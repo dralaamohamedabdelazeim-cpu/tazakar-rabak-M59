@@ -50,7 +50,7 @@ public class AthanScreenActivity extends AppCompatActivity {
     public static volatile boolean hasOpenedSuccessfully = false;
     private Runnable showReturnNotifRunnable; // ✅ لتأجيل إشعار الرجوع ومنع الفلاش السريع
 
-    private static final int AUTO_DISMISS_DELAY  = 4 * 60 * 1000;
+    private static final int AUTO_DISMISS_DELAY  = 6 * 60 * 1000; // شبكة أمان بس، أطول أذان عندنا 4:42
     private static final int SLIDESHOW_INTERVAL  = 30 * 1000; // 30 ثانية
     private static final int CROSSFADE_MS = 1800;
     private static final float PHOTO_ALPHA = 0.18f;
