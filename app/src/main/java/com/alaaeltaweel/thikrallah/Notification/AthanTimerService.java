@@ -50,6 +50,8 @@ public class AthanTimerService extends Service {
 	@Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         mContext = this;
+        // لازم startForeground يتنادى فورًا قبل أي حاجة تانية، وإلا أندرويد يقفل التطبيق (RemoteServiceException)
+        ensureForegroundNow();
         sharedPrefs = PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext());
         boolean isTimer = sharedPrefs.getBoolean("foreground_athan_timer", true);
         Timber.tag(TAG).d("istimer is " + isTimer);
@@ -101,6 +103,29 @@ public class AthanTimerService extends Service {
 		super.onDestroy();
 		NotificationManager mNotificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 		mNotificationManager.cancel(NOTIFICATION_ID);
+	}
+
+	/** إشعار مبدئي بسيط وفوري: بيحقق شرط startForeground حتى لو الإعداد الكامل اتأخر أو فشل */
+	private void ensureForegroundNow() {
+		try {
+			String channelId = "com.alaaeltaweel.thikrallah.Notification.AthanTimerService";
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				NotificationChannel chan = new NotificationChannel(channelId,
+						this.getResources().getString(R.string.athan_timer_notifiaction),
+						NotificationManager.IMPORTANCE_DEFAULT);
+				chan.setSound(null, null);
+				NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+				if (nm != null) nm.createNotificationChannel(chan);
+			}
+			NotificationCompat.Builder b = new NotificationCompat.Builder(this, channelId)
+					.setSmallIcon(R.drawable.ic_launcher)
+					.setContentTitle(getString(R.string.my_app_name))
+					.setOngoing(true)
+					.setOnlyAlertOnce(true);
+			startForeground(NOTIFICATION_ID, b.build());
+		} catch (Exception e) {
+			Timber.tag(TAG).e(e, "ensureForegroundNow failed");
+		}
 	}
 
 	private void initNotification() {
