@@ -535,7 +535,7 @@
                     android:layout_weight="1"
                     android:layout_margin="8dp"
                     android:background="@drawable/card_bg"
-                    android:drawableTop="@drawable/ic_tasbih"
+                    android:drawableTop="@drawable/photo_tasbih"
                     android:text="السبحة"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp"
