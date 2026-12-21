@@ -187,6 +187,7 @@
         <item>@string/prayer_reminder_type_athan_14</item>
         <item>@string/prayer_reminder_type_athan_15</item>
         <item>@string/prayer_reminder_type_athan_16</item>
+        <item>@string/prayer_reminder_type_athan_17</item>
         <item>@string/prayer_reminder_type_takbeer_1</item>
         <item>@string/prayer_reminder_type_takbeer_2</item>
         <item>@string/prayer_reminder_type_takbeer_3</item>
@@ -210,6 +211,7 @@
         <item>19</item>
         <item>20</item>
         <item>21</item>
+        <item>22</item>
         <item>14</item>
         <item>15</item>
         <item>16</item>
