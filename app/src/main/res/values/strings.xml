@@ -199,7 +199,7 @@
 
     <string name="prayer_reminder_type_viberate">اهتزاز</string>
     <string name="prayer_reminder_type_ring">رنة اتصال</string>
-    <string name="prayer_reminder_type_athan_1">اذان 1 — مكة المكرمة</string>
+    <string name="prayer_reminder_type_athan_1">(اذان 1 — على بن أحمد ملا (مكة المكرمة</string>
     <string name="prayer_reminder_type_athan_2">اذان 2 — ناجي قزاز</string>
     <string name="prayer_reminder_type_athan_3">اذان 3 — حمد الدغريري</string>
     <string name="prayer_reminder_type_athan_4">اذان 4 — الحصري</string>
