@@ -334,8 +334,9 @@ public class PrayerReminderSoundService extends Service {
     private void playSound(String kind, String prayer, int iqamaSound) {
         releasePlayer();
         int res;
-        if (KIND_TAKBEER_PRAYER.equals(kind)) res = R.raw.eid_takbeer_prayer;
-        else if (KIND_TAKBEER_AFTER.equals(kind)) res = R.raw.eid_takbeer_after;
+        // الصوتين متبدلين: تكبير صلاة العيد بيشغّل ملف "after"، والتكبير بعد الصلاة بيشغّل ملف "prayer"
+        if (KIND_TAKBEER_PRAYER.equals(kind)) res = R.raw.eid_takbeer_after;
+        else if (KIND_TAKBEER_AFTER.equals(kind)) res = R.raw.eid_takbeer_prayer;
         else res = KIND_IQAMA.equals(kind) ? iqamaRes(iqamaSound) : preAthanRes(prayer);   // الجمعة: بيستخدم pre_jumuah لو الملف موجود
         requestFocus();
         try {
@@ -489,7 +490,7 @@ public class PrayerReminderSoundService extends Service {
         PendingIntent stopPi = PendingIntent.getBroadcast(this, prayerKey.hashCode() + salt + 1, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder nb = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -501,9 +502,24 @@ public class PrayerReminderSoundService extends Service {
                 .setAutoCancel(true)
                 .setVibrate(new long[]{0, 500, 200, 500})
                 .setContentIntent(stopPi)
-                .addAction(0, "إيقاف الصوت", stopPi)
-                .setFullScreenIntent(wakePi, true)
-                .build();
+                .addAction(0, "إيقاف الصوت", stopPi);
+        // الشاشة المقفولة/مطفية بس هي اللي محتاجة تتفتح. لو التطبيق مفتوح قدامك، WakeUpActivity بتعمل moveTaskToBack
+        // فكانت بتطلّعك من التطبيق وهو شغّال.
+        if (needsScreenWake()) nb.setFullScreenIntent(wakePi, true);
+        return nb.build();
+    }
+
+    /** هل الشاشة مطفية أو مقفولة؟ (يعني محتاجين نصحّيها بالـ full-screen intent) */
+    private boolean needsScreenWake() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+            boolean off = pm != null && !pm.isInteractive();
+            boolean locked = km != null && km.isKeyguardLocked();
+            return off || locked;
+        } catch (Exception e) {
+            return true;
+        }
     }
 
     private static boolean isTakbeer(String kind) {
