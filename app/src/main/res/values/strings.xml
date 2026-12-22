@@ -199,7 +199,7 @@
 
     <string name="prayer_reminder_type_viberate">اهتزاز</string>
     <string name="prayer_reminder_type_ring">رنة اتصال</string>
-    <string name="prayer_reminder_type_athan_1">(اذان 1 — على بن أحمد ملا (مكة المكرمة</string>
+    <string name="prayer_reminder_type_athan_1">اذان 1 — مكة المكرمة</string>
     <string name="prayer_reminder_type_athan_2">اذان 2 — ناجي قزاز</string>
     <string name="prayer_reminder_type_athan_3">اذان 3 — حمد الدغريري</string>
     <string name="prayer_reminder_type_athan_4">اذان 4 — الحصري</string>
@@ -216,6 +216,7 @@
     <string name="prayer_reminder_type_athan_15">اذان 15 — محمود علي البنا (القاهرة)</string>
     <string name="prayer_reminder_type_athan_16">اذان 16 — مصطفى إسماعيل</string>
     <string name="prayer_reminder_type_athan_17">اذان 17 — ناصر العبيد</string>
+    <string name="prayer_reminder_type_athan_18">اذان 18 — وديع اليماني</string>
     <string name="prayer_reminder_type_takbeer_1">تكبير 1</string>
     <string name="prayer_reminder_type_takbeer_2">تكبير 2</string>
     <string name="prayer_reminder_type_takbeer_3">تكبير 3</string>
