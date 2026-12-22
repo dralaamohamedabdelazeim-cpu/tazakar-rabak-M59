@@ -25,7 +25,13 @@
         <View
             style="@style/Divider"
             android:id="@+id/divider_1"
+            android:visibility="invisible"
             android:layout_marginBottom="10dp" />
+
+        <!-- مساحة فاضية تبان فيها صورة الصلاة -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="200dp" />
 
         <TextView
             android:id="@+id/countdown_timer"
