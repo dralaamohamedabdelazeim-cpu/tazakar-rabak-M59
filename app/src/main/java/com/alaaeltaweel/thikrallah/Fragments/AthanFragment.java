@@ -300,12 +300,16 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         View[] allTabContents = {tabFajr, tabDhuhr, tabAsr, tabMaghrib, tabIshaa};
         TextView[] allTabButtons = {tabBtnFajr, tabBtnDhuhr, tabBtnAsr, tabBtnMaghrib, tabBtnIshaa};
 
+        tabContentsAll = allTabContents;
+        tabButtonsAll = allTabButtons;
+
         View.OnClickListener tabClickListener = clickedView -> {
             for (int i = 0; i < allTabButtons.length; i++) {
-                boolean isSelected = (clickedView == allTabButtons[i]);
-                allTabContents[i].setVisibility(isSelected ? View.VISIBLE : View.GONE);
-                allTabButtons[i].setBackgroundResource(isSelected ? R.drawable.tab_bg_selected : R.drawable.tab_bg_unselected);
-                allTabButtons[i].setTextColor(androidx.core.content.ContextCompat.getColor(allTabButtons[i].getContext(), isSelected ? com.alaaeltaweel.thikrallah.R.color.on_accent : com.alaaeltaweel.thikrallah.R.color.text_primary));
+                if (clickedView == allTabButtons[i]) {
+                    userPickedTab = true;
+                    applyTabs(i);
+                    break;
+                }
             }
         };
 
@@ -313,7 +317,40 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
             btn.setOnClickListener(tabClickListener);
         }
 
+        // أول ما الصفحة تفتح: الصلاة اللي عليها الدور تتلوّن وتظهر بإعداداتها
+        applyTabs(computeNextTab());
+
         return view;
+    }
+
+    // ── التابات: الصلاة المختارة بلون مميز، والصلاة اللي عليها الدور بإطار لو مش مختارة ──
+    private View[] tabContentsAll;
+    private TextView[] tabButtonsAll;
+    private boolean userPickedTab = false;
+
+    private int computeNextTab() {
+        if (prayers == null) return 0;
+        int[] indices = {0, 2, 3, 5, 6};
+        long now = System.currentTimeMillis();
+        for (int k = 0; k < indices.length; k++) {
+            long t = parseTimeToMillis(prayers[indices[k]].getTime());
+            if (t > now) return k;
+        }
+        return 0; // بعد العشاء: الفجر بكرة
+    }
+
+    private void applyTabs(int selected) {
+        if (tabButtonsAll == null || tabContentsAll == null) return;
+        int next = computeNextTab();
+        for (int i = 0; i < tabButtonsAll.length; i++) {
+            boolean isSelected = (i == selected);
+            tabContentsAll[i].setVisibility(isSelected ? View.VISIBLE : View.GONE);
+            tabButtonsAll[i].setBackgroundResource(isSelected ? R.drawable.tab_bg_selected
+                    : (i == next ? R.drawable.tab_bg_next : R.drawable.tab_bg_unselected));
+            tabButtonsAll[i].setTextColor(androidx.core.content.ContextCompat.getColor(
+                    tabButtonsAll[i].getContext(),
+                    isSelected ? R.color.on_accent : R.color.text_primary));
+        }
     }
 
     // ── تطبيق الخط + اللون الأحمر + الـ Glow ──
@@ -387,6 +424,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         }
 
         final String finalName = nextName;
+        if (!userPickedTab) applyTabs(computeNextTab());
 
         countdownTimer = new CountDownTimer(millisLeft, 1000) {
             @Override
