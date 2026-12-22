@@ -55,6 +55,18 @@ public class MuslimToolsActivity extends AppCompatActivity {
                 startActivity(new Intent(MuslimToolsActivity.this, WorshipTrackerActivity.class));
             }
         });
+        addButton(root, "أدعية من القرآن والسنة", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MuslimToolsActivity.this, DuaCollectionActivity.class));
+            }
+        });
+        addButton(root, "دليل العبادات", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MuslimToolsActivity.this, WorshipGuideActivity.class));
+            }
+        });
         addButton(root, "دليل الحج والعمرة", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
