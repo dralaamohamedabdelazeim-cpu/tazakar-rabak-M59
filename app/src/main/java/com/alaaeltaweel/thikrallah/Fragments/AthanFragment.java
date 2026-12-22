@@ -300,6 +300,8 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         View[] allTabContents = {tabFajr, tabDhuhr, tabAsr, tabMaghrib, tabIshaa};
         TextView[] allTabButtons = {tabBtnFajr, tabBtnDhuhr, tabBtnAsr, tabBtnMaghrib, tabBtnIshaa};
 
+        pageRootView = view;
+        hijriDateView = view.findViewById(R.id.Hijri_date);
         tabContentsAll = allTabContents;
         tabButtonsAll = allTabButtons;
 
@@ -323,6 +325,58 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         return view;
     }
 
+    // ── خلفية الصفحة حسب الصلاة المختارة: تدرّج + شمس/قمر/نجوم بالكود (من غير صور) ──
+    private View pageRootView;
+    private TextView hijriDateView;
+    private android.graphics.drawable.Drawable currentPageBg;
+
+    // {لون أعلى الصفحة، لون الوسط} لكل صلاة: فجر، ظهر، عصر، مغرب، عشاء
+    private static final int[][] PRAYER_BG = {
+            {0xFF14214F, 0xFF5B4B8A}, // الفجر: نيلي قبل الشروق يميل للبنفسجي
+            {0xFF1565C0, 0xFF4FA3E0}, // الظهر: سما صافية
+            {0xFF9A5B08, 0xFFD9A441}, // العصر: ذهبي
+            {0xFF8E2A0C, 0xFF5A2350}, // المغرب: برتقالي محروق يميل للأرجواني
+            {0xFF050A1F, 0xFF1B2A55}, // العشاء: ليل غامق
+    };
+
+    private static final int[] PHOTO_RES = {R.drawable.prayer_bg_0, R.drawable.prayer_bg_1,
+            R.drawable.prayer_bg_2, R.drawable.prayer_bg_3, R.drawable.prayer_bg_4};
+    // أي جزء رأسي من كل صورة يبان في الشريط (0 فوق .. 1 تحت)
+    private static final float[] PHOTO_FOCUS = {0.60f, 0.88f, 0.38f, 0.10f, 0.65f};
+    private static final android.graphics.Bitmap[] PHOTOS = new android.graphics.Bitmap[5];
+
+    private android.graphics.Bitmap loadPhoto(int tab) {
+        if (PHOTOS[tab] == null) {
+            try {
+                PHOTOS[tab] = android.graphics.BitmapFactory.decodeResource(getResources(), PHOTO_RES[tab]);
+            } catch (Throwable ignored) {
+                // لو فشل التحميل نرجع للرسم بالكود
+            }
+        }
+        return PHOTOS[tab];
+    }
+
+    private void applyPageBackground(int tab) {
+        if (pageRootView == null || getContext() == null) return;
+        int pageBg = androidx.core.content.ContextCompat.getColor(getContext(), R.color.page_background);
+        int[] c = PRAYER_BG[Math.max(0, Math.min(tab, PRAYER_BG.length - 1))];
+        int t = Math.max(0, Math.min(tab, PRAYER_BG.length - 1));
+        android.graphics.drawable.Drawable g = new PrayerSkyDrawable(
+                getContext(), t, c[0], c[1], pageBg, loadPhoto(t), PHOTO_FOCUS[t]);
+        if (currentPageBg == null) {
+            pageRootView.setBackground(g);
+        } else {
+            android.graphics.drawable.TransitionDrawable td =
+                    new android.graphics.drawable.TransitionDrawable(
+                            new android.graphics.drawable.Drawable[]{currentPageBg, g});
+            pageRootView.setBackground(td);
+            td.startTransition(400);
+        }
+        currentPageBg = g;
+        // التاريخ فوق التدرّج الغامق، فلونه أبيض
+        if (hijriDateView != null) hijriDateView.setTextColor(0xFFFFFFFF);
+    }
+
     // ── التابات: الصلاة المختارة بلون مميز، والصلاة اللي عليها الدور بإطار لو مش مختارة ──
     private View[] tabContentsAll;
     private TextView[] tabButtonsAll;
@@ -341,6 +395,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
 
     private void applyTabs(int selected) {
         if (tabButtonsAll == null || tabContentsAll == null) return;
+        applyPageBackground(selected);
         int next = computeNextTab();
         for (int i = 0; i < tabButtonsAll.length; i++) {
             boolean isSelected = (i == selected);
