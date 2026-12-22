@@ -114,7 +114,7 @@ class PrayerSkyDrawable extends Drawable {
 
         // تعتيم خفيف فوق الصورة عشان الكتابة تبان، وتلاشي تدريجي في لون الصفحة تحت
         paint.setShader(new LinearGradient(0, b.top, 0, b.top + bannerH,
-                new int[]{0x66000000, 0x26000000, bottom}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x66000000, 0x00000000, 0x00000000, bottom}, new float[]{0f, 0.30f, 0.75f, 1f}, Shader.TileMode.CLAMP));
         paint.setAlpha(alpha);
         canvas.drawRect(b.left, b.top, b.right, b.top + bannerH, paint);
         paint.setShader(null);
