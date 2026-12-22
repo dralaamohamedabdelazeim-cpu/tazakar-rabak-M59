@@ -334,19 +334,24 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
 
             // ✅ الأذكار العادية — لا تشتغل أثناء المكالمات (فحص المكالمة الأول)
             boolean isInCallForThikr = false;
+            String callWhy = "";
             try {
                 TelephonyManager tm = (TelephonyManager) context.getSystemService(Context.TELEPHONY_SERVICE);
                 if (tm != null && tm.getCallState() != TelephonyManager.CALL_STATE_IDLE) {
                     isInCallForThikr = true;
+                    callWhy = "حالة الاتصال في التليفون=" + tm.getCallState() + " (1 رنين، 2 مكالمة شغالة)";
                 }
             } catch (SecurityException e) {
                 Log.d(TAG, "Cannot check call state");
             }
             // ✅ كمان مكالمات واتساب والإنترنت (مش بتظهر في TelephonyManager)، ومن غير ما نحتاج إذن الهاتف
-            isInCallForThikr = isInCallForThikr || CallStateHelper.isRealCall(context);
+            if (!isInCallForThikr && CallStateHelper.isRealCall(context)) {
+                isInCallForThikr = true;
+                callWhy = "فحص الصوت (مكالمة إنترنت أو وضع الصوت)";
+            }
             if (isInCallForThikr) {
                 Log.d(TAG, "Call in progress, scheduling thikr after 15 min");
-                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "الذكر اتأجل 10 دقايق: الفحص شاف مكالمة");
+                com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "الذكر اتأجل 10 دقايق: الفحص شاف مكالمة، السبب: " + callWhy);
                 android.app.AlarmManager alarmManager =
                     (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
                 android.app.PendingIntent pendingIntent = android.app.PendingIntent.getBroadcast(

@@ -1266,11 +1266,12 @@ private PhoneStateListener phoneStateListener;
 			Date dateCompareOne = parseDate(quiet_time_start);
 			Date dateCompareTwo = parseDate(quiet_time_end);
 			if (dateCompareOne.after(dateCompareTwo)){
-				if (!(dateCompareTwo.before( date ) && dateCompareOne.after(date))) {
+				// فترة بتعدّي نص الليل: الراحة من البداية لحد قبل النهاية بدقيقة (لحظة النهاية نفسها مش راحة)
+				if (!(!dateCompareTwo.after(date) && dateCompareOne.after(date))) {
 					return true;
 				}
 			}else{
-				if (dateCompareOne.before( date ) && dateCompareTwo.after(date)) {
+				if (!dateCompareOne.after(date) && dateCompareTwo.after(date)) {
 					return true;
 				}
 			}
