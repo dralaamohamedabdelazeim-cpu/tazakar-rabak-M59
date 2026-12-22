@@ -456,6 +456,14 @@
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:exported="false"
       android:theme="@style/AppTheme" />
+  <activity android:name="com.alaaeltaweel.thikrallah.library.DuaCollectionActivity"
+      android:configChanges="orientation|screenSize|keyboardHidden"
+      android:exported="false"
+      android:theme="@style/AppTheme" />
+  <activity android:name="com.alaaeltaweel.thikrallah.library.WorshipGuideActivity"
+      android:configChanges="orientation|screenSize|keyboardHidden"
+      android:exported="false"
+      android:theme="@style/AppTheme" />
   <activity android:name="com.alaaeltaweel.thikrallah.library.HajjGuideActivity"
       android:configChanges="orientation|screenSize|keyboardHidden"
       android:exported="false"
