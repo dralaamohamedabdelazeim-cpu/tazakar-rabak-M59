@@ -1,6 +1,7 @@
 package com.alaaeltaweel.thikrallah.Fragments;
 
 
+import com.alaaeltaweel.thikrallah.Notification.SunriseReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
@@ -284,21 +285,25 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         PreferenceManager.getDefaultSharedPreferences(this.getContext()).registerOnSharedPreferenceChangeListener(prefListener);
         this.updateprayerTimes();
 
+        setupSunriseSound(view);
+
         // ✅ منطق التابات - إظهار كارد الصلاة المختارة وإخفاء الباقي
         View tabFajr = view.findViewById(R.id.tab_content_fajr);
+        View tabSunrise = view.findViewById(R.id.tab_content_sunrise);
         View tabDhuhr = view.findViewById(R.id.tab_content_dhuhr);
         View tabAsr = view.findViewById(R.id.tab_content_asr);
         View tabMaghrib = view.findViewById(R.id.tab_content_maghrib);
         View tabIshaa = view.findViewById(R.id.tab_content_ishaa);
 
         TextView tabBtnFajr = view.findViewById(R.id.tab_btn_fajr);
+        TextView tabBtnSunrise = view.findViewById(R.id.tab_btn_sunrise);
         TextView tabBtnDhuhr = view.findViewById(R.id.tab_btn_dhuhr);
         TextView tabBtnAsr = view.findViewById(R.id.tab_btn_asr);
         TextView tabBtnMaghrib = view.findViewById(R.id.tab_btn_maghrib);
         TextView tabBtnIshaa = view.findViewById(R.id.tab_btn_ishaa);
 
-        View[] allTabContents = {tabFajr, tabDhuhr, tabAsr, tabMaghrib, tabIshaa};
-        TextView[] allTabButtons = {tabBtnFajr, tabBtnDhuhr, tabBtnAsr, tabBtnMaghrib, tabBtnIshaa};
+        View[] allTabContents = {tabFajr, tabSunrise, tabDhuhr, tabAsr, tabMaghrib, tabIshaa};
+        TextView[] allTabButtons = {tabBtnFajr, tabBtnSunrise, tabBtnDhuhr, tabBtnAsr, tabBtnMaghrib, tabBtnIshaa};
 
         pageRootView = view;
         keepPageStill(view);
@@ -326,6 +331,34 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         return view;
     }
 
+    // ── صوت الشروق: عصافير 1 / عصافير 2 / صامت ──
+    private android.media.MediaPlayer sunrisePreview;
+
+    private void setupSunriseSound(View view) {
+        android.widget.RadioGroup group = view.findViewById(R.id.sunrise_sound);
+        final int[] ids = {R.id.sunrise_sound_1, R.id.sunrise_sound_2, R.id.sunrise_sound_silent};
+        int saved = mPrefs.getInt(SunriseReceiver.PREF_SOUND, SunriseReceiver.SOUND_BIRDS_1);
+        group.check(ids[Math.max(0, Math.min(saved, 2))]);
+        group.setOnCheckedChangeListener((g, checkedId) -> {
+            int choice = checkedId == ids[0] ? 0 : (checkedId == ids[1] ? 1 : 2);
+            mPrefs.edit().putInt(SunriseReceiver.PREF_SOUND, choice).apply();
+            // نسمّع المستخدم الصوت اللي اختاره
+            stopSunrisePreview();
+            if (choice != SunriseReceiver.SOUND_SILENT) {
+                sunrisePreview = android.media.MediaPlayer.create(getContext(),
+                        choice == 0 ? R.raw.sunrise_birds1 : R.raw.sunrise_birds2);
+                if (sunrisePreview != null) sunrisePreview.start();
+            }
+        });
+    }
+
+    private void stopSunrisePreview() {
+        if (sunrisePreview != null) {
+            sunrisePreview.release();
+            sunrisePreview = null;
+        }
+    }
+
     // ── خلفية الصفحة حسب الصلاة المختارة: تدرّج + شمس/قمر/نجوم بالكود (من غير صور) ──
     private View pageRootView;
     private TextView hijriDateView;
@@ -334,17 +367,18 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
     // {لون أعلى الصفحة، لون الوسط} لكل صلاة: فجر، ظهر، عصر، مغرب، عشاء
     private static final int[][] PRAYER_BG = {
             {0xFF14214F, 0xFF5B4B8A}, // الفجر: نيلي قبل الشروق يميل للبنفسجي
+            {0xFFB4561E, 0xFFF2B560}, // الشروق
             {0xFF1565C0, 0xFF4FA3E0}, // الظهر: سما صافية
             {0xFF9A5B08, 0xFFD9A441}, // العصر: ذهبي
             {0xFF8E2A0C, 0xFF5A2350}, // المغرب: برتقالي محروق يميل للأرجواني
             {0xFF050A1F, 0xFF1B2A55}, // العشاء: ليل غامق
     };
 
-    private static final int[] PHOTO_RES = {R.drawable.prayer_bg_0, R.drawable.prayer_bg_1,
+    private static final int[] PHOTO_RES = {R.drawable.prayer_bg_0, R.drawable.prayer_bg_sunrise, R.drawable.prayer_bg_1,
             R.drawable.prayer_bg_2, R.drawable.prayer_bg_3, R.drawable.prayer_bg_4};
     // أي جزء رأسي من كل صورة يبان في الشريط (0 فوق .. 1 تحت)
-    private static final float[] PHOTO_FOCUS = {0.60f, 0.88f, 0.38f, 0.10f, 0.65f};
-    private static final android.graphics.Bitmap[] PHOTOS = new android.graphics.Bitmap[5];
+    private static final float[] PHOTO_FOCUS = {0.60f, 0.40f, 0.88f, 0.38f, 0.10f, 0.65f};
+    private static final android.graphics.Bitmap[] PHOTOS = new android.graphics.Bitmap[6];
 
     private android.graphics.Bitmap loadPhoto(int tab) {
         if (PHOTOS[tab] == null) {
@@ -446,7 +480,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         long now = System.currentTimeMillis();
         for (int k = 0; k < indices.length; k++) {
             long t = parseTimeToMillis(prayers[indices[k]].getTime());
-            if (t > now) return k;
+            if (t > now) return k == 0 ? 0 : k + 1; // تبويب الشروق رقم 1
         }
         return 0; // بعد العشاء: الفجر بكرة
     }
@@ -492,6 +526,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         try {
             prayer1_time.setText(prayers[0].getTime());
             sunrise_time.setText(prayers[1].getTime());
+            showSunrise(prayers[1].getTime());
             prayer2_time.setText(prayers[2].getTime());
             prayer3_time.setText(prayers[3].getTime());
             prayer4_time.setText(prayers[5].getTime());
@@ -503,6 +538,13 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         updateAthanAlarms();
         startCountdown();
         HijriDate.setText(getHijriDate());
+    }
+
+    // سطر الشروق الظاهر دايمًا فوق، مهما كان التبويب المختار
+    private void showSunrise(String time) {
+        if (getView() == null) return;
+        TextView line = getView().findViewById(R.id.today_sunrise);
+        if (line != null) line.setText(getString(R.string.sunrise) + "  " + time);
     }
 
     private void updateAthanAlarms() {
@@ -602,6 +644,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
 
     @Override
     public void onPause() {
+        stopSunrisePreview();
         if (countdownTimer != null) countdownTimer.cancel();
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this.getActivity().getApplicationContext());
         prefs.unregisterOnSharedPreferenceChangeListener(this);

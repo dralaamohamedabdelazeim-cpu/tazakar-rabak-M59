@@ -62,7 +62,7 @@ class PrayerSkyDrawable extends Drawable {
         canvas.drawRect(b, paint);
         paint.setShader(null);
 
-        switch (tab) {
+        switch (tab == 0 ? 0 : tab == 1 ? 3 : tab - 1) {
             case 0: // الفجر: هلال متناقص ونجوم قليلة خافتة
                 stars(canvas, w, 10, 0.45f);
                 crescent(canvas, w * 0.80f, 72 * d, 22 * d, 0xFFF3E9D2, true);
