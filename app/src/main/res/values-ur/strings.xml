@@ -73,4 +73,5 @@
     <!-- m permissions stuff -->
     <!-- format strings -->
     <!-- notification channel names [CHAR LIMIT=40] -->
+    <string name="sunrise_tab">طلوع</string>
 </resources>
