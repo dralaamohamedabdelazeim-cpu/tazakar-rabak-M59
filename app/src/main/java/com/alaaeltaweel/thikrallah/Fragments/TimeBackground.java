@@ -39,7 +39,7 @@ public final class TimeBackground implements Application.ActivityLifecycleCallba
             "SearchActivity", "CrashReportActivity");
 
     private static final int[] PHOTOS = {
-            R.drawable.prayer_bg_0, R.drawable.prayer_bg_1, R.drawable.prayer_bg_2,
+            R.drawable.prayer_bg_0, R.drawable.prayer_bg_sunrise, R.drawable.prayer_bg_1, R.drawable.prayer_bg_2,
             R.drawable.prayer_bg_3, R.drawable.prayer_bg_4};
 
     private final SparseArray<Bitmap> cache = new SparseArray<>();
@@ -101,7 +101,7 @@ public final class TimeBackground implements Application.ActivityLifecycleCallba
         }
     }
 
-    /** 0 الفجر، 1 من الشروق للعصر، 2 العصر، 3 المغرب، 4 العشاء. */
+    /** 0 الفجر، 1 الشروق، 2 الظهر، 3 العصر، 4 المغرب، 5 العشاء. */
     private static int currentPeriod(Context context) {
         try {
             if (Double.parseDouble(MainActivity.getLatitude(context)) != 0.0
@@ -109,8 +109,8 @@ public final class TimeBackground implements Application.ActivityLifecycleCallba
                 String[] times = PrayTime.instancePrayTime(context).getPrayerTimes(context);
                 int now = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 60
                         + Calendar.getInstance().get(Calendar.MINUTE);
-                int[] starts = {0, 1, 3, 5, 6}; // فجر، شروق، عصر، مغرب، عشاء
-                int period = 4;
+                int[] starts = {0, 1, 2, 3, 5, 6}; // فجر، شروق، ظهر، عصر، مغرب، عشاء
+                int period = 5;
                 for (int i = 0; i < starts.length; i++) {
                     if (now >= minutes(times[starts[i]])) period = i;
                 }
@@ -121,10 +121,11 @@ public final class TimeBackground implements Application.ActivityLifecycleCallba
         }
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (hour >= 4 && hour < 6) return 0;
-        if (hour >= 6 && hour < 15) return 1;
-        if (hour >= 15 && hour < 17) return 2;
-        if (hour >= 17 && hour < 19) return 3;
-        return 4;
+        if (hour >= 6 && hour < 12) return 1;
+        if (hour >= 12 && hour < 15) return 2;
+        if (hour >= 15 && hour < 17) return 3;
+        if (hour >= 17 && hour < 19) return 4;
+        return 5;
     }
 
     private static int minutes(String time) {
