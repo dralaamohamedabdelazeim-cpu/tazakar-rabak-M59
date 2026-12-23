@@ -12,8 +12,12 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import com.alaaeltaweel.thikrallah.R;
 
 /**
  * شاشة الإقامة: بتظهر لما المستخدم يختار "شاشة كاملة" في "طريقة عرض الإقامة".
@@ -30,6 +34,7 @@ public class IqamaScreenActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView prayerView;
+    private ImageView photoView;
 
     private final Runnable autoClose = this::finish;
 
@@ -62,6 +67,10 @@ public class IqamaScreenActivity extends Activity {
     private void bindPrayer(Intent intent) {
         String key = intent != null ? intent.getStringExtra(EXTRA_PRAYER) : null;
         prayerView.setText("صلاة " + prayerName(key));
+        // صورة الخلفية حسب الصلاة (ولو مش معروفة يفضل اللون الغامق)
+        int photo = photoFor(key);
+        if (photo != 0) photoView.setImageResource(photo);
+        else photoView.setImageDrawable(null);
     }
 
     private static String prayerName(String key) {
@@ -76,6 +85,18 @@ public class IqamaScreenActivity extends Activity {
         }
     }
 
+    private static int photoFor(String key) {
+        if (key == null) return 0;
+        switch (key) {
+            case "fajr": return R.drawable.prayer_bg_0;
+            case "dhuhr": return R.drawable.prayer_bg_1;
+            case "asr": return R.drawable.prayer_bg_2;
+            case "maghrib": return R.drawable.prayer_bg_3;
+            case "isha": return R.drawable.prayer_bg_4;
+            default: return 0;
+        }
+    }
+
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -84,7 +105,6 @@ public class IqamaScreenActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(BG);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setPadding(dp(24), dp(24), dp(24), dp(24));
 
@@ -108,7 +128,7 @@ public class IqamaScreenActivity extends Activity {
 
         TextView sub = new TextView(this);
         sub.setText("سَوُّوا صفوفكم، فإن تسوية الصف من تمام الصلاة");
-        sub.setTextColor(Color.parseColor("#B8C2D6"));
+        sub.setTextColor(Color.parseColor("#FFFFFF"));
         sub.setTextSize(16);
         sub.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
@@ -129,7 +149,19 @@ public class IqamaScreenActivity extends Activity {
             }
             finish();
         }), b1);
-        return root;
+
+        // الصورة ورا الكلام، وفوقها طبقة تعتيم علشان الكتابة تبان
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(BG);
+        photoView = new ImageView(this);
+        photoView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        frame.addView(photoView, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackgroundColor(Color.parseColor("#73000000"));
+        frame.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        frame.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        for (TextView t : new TextView[]{head, prayerView, sub}) t.setShadowLayer(dp(3), 0, dp(1), Color.BLACK);
+        return frame;
     }
 
     private TextView button(String label, boolean filled, View.OnClickListener l) {

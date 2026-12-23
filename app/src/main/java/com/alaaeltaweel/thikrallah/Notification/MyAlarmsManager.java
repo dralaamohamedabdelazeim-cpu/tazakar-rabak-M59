@@ -37,6 +37,7 @@ public class MyAlarmsManager {
     public static final int requestCodeAthan3 = 102;
     public static final int requestCodeAthan4 = 103;
     public static final int requestCodeAthan5 = 104;
+    public static final int requestCodeSunrise = 600;
 
     // ✅ request codes للتنبيه قبل الصلاة بـ 15 دقيقة
     public static final int requestCodePreAthan1 = 200;
@@ -630,7 +631,27 @@ private void setAlarmClockHighPriority(long timeInMilliseconds, PendingIntent op
         updatePrayerAlarms(requestCodeAthan3, requestCodePreAthan3, requestCodeSilentOn3, requestCodeSilentOff3, requestCodeIqama3, "isAsrReminder", 3, MainActivity.DATA_TYPE_ATHAN3, "asr");
         updatePrayerAlarms(requestCodeAthan4, requestCodePreAthan4, requestCodeSilentOn4, requestCodeSilentOff4, requestCodeIqama4, "isMaghribReminder", 5, MainActivity.DATA_TYPE_ATHAN4, "maghrib");
         updatePrayerAlarms(requestCodeAthan5, requestCodePreAthan5, requestCodeSilentOn5, requestCodeSilentOff5, requestCodeIqama5, "isIshaaReminder", 6, MainActivity.DATA_TYPE_ATHAN5, "isha");
+        updateSunriseAlarm();
     }
+    // ✅ تنبيه الشروق (زقزقة العصافير أو صامت)
+    private void updateSunriseAlarm() {
+        PrayTime prayers = PrayTime.instancePrayTime(context);
+        prayers.setTimeFormat(PrayTime.TIME_FORMAT_Time24);
+        String time = prayers.getPrayerTimes(context)[1];
+        PendingIntent pi = PendingIntent.getBroadcast(context, requestCodeSunrise,
+                new Intent(context, SunriseReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        alarmMgr.cancel(pi);
+        if (time.equalsIgnoreCase(prayers.getInvalidTime())) return;
+        String[] parts = time.split(":", 3);
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, Integer.parseInt(parts[0]));
+        calendar.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
+        calendar.set(Calendar.SECOND, 0);
+        if (!calendar.after(Calendar.getInstance())) calendar.add(Calendar.HOUR, 24);
+        setAlarm(calendar, pi);
+    }
+
     private void updatePrayerAlarms(int requestCode, int preRequestCode, int silentOnCode, int silentOffCode, int iqamaCode, String isReminderPreference, int prayerPosition, String datatype, String prayerName) {
         if (context == null) {
             return;
