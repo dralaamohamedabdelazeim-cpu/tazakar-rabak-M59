@@ -301,6 +301,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         TextView[] allTabButtons = {tabBtnFajr, tabBtnDhuhr, tabBtnAsr, tabBtnMaghrib, tabBtnIshaa};
 
         pageRootView = view;
+        keepPageStill(view);
         hijriDateView = view.findViewById(R.id.Hijri_date);
         tabContentsAll = allTabContents;
         tabButtonsAll = allTabButtons;
@@ -376,6 +377,41 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         // التاريخ فوق التدرّج الغامق، فلونه أبيض
         if (hijriDateView != null) hijriDateView.setTextColor(0xFFFFFFFF);
         showPhotoThrough(pageRootView);
+    }
+
+    // الصفحة تفضل ثابتة: المساحة اللي فوق (للصورة) بتتظبط على قد الشاشة فمفيش حاجة تتزحلق
+    private int tallestViewport = 0;
+    private int photoSpace = Integer.MAX_VALUE;
+
+    private void keepPageStill(View root) {
+        if (!(root instanceof android.widget.ScrollView)) return;
+        final android.widget.ScrollView scroll = (android.widget.ScrollView) root;
+        if (!(scroll.getChildAt(0) instanceof android.view.ViewGroup)) return;
+        final android.view.ViewGroup content = (android.view.ViewGroup) scroll.getChildAt(0);
+        View found = null;
+        for (int i = 0; i < content.getChildCount(); i++) {
+            if (content.getChildAt(i) instanceof android.widget.Space) found = content.getChildAt(i);
+        }
+        if (found == null) return;
+        final View space = found;
+        final int largest = space.getLayoutParams().height;
+        tallestViewport = 0;
+        photoSpace = Integer.MAX_VALUE;
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        content.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(() -> {
+            // أكبر ارتفاع للشاشة، علشان ظهور لوحة المفاتيح ما يغيرش المساحة
+            tallestViewport = Math.max(tallestViewport, scroll.getHeight());
+            if (tallestViewport == 0) return;
+            int others = content.getHeight() - space.getHeight();
+            int wanted = Math.max(0, Math.min(largest, tallestViewport - others));
+            // بتصغر بس ومش بتكبر، علشان التبويبات ما تتنططش لما تنقل بين الصلوات
+            photoSpace = Math.min(photoSpace, wanted);
+            android.view.ViewGroup.LayoutParams params = space.getLayoutParams();
+            if (params.height != photoSpace) {
+                params.height = photoSpace;
+                space.setLayoutParams(params);
+            }
+        }));
     }
 
     // اللوحات نص شفافة، والكلام اللي فوق الصورة مباشرة أبيض بظل خفيف
