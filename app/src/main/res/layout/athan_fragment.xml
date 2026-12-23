@@ -31,7 +31,7 @@
         <!-- مساحة فاضية تبان فيها صورة الصلاة -->
         <Space
             android:layout_width="match_parent"
-            android:layout_height="200dp" />
+            android:layout_height="280dp" />
 
         <TextView
             android:id="@+id/countdown_timer"
