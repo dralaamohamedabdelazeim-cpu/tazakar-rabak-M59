@@ -375,6 +375,28 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         currentPageBg = g;
         // التاريخ فوق التدرّج الغامق، فلونه أبيض
         if (hijriDateView != null) hijriDateView.setTextColor(0xFFFFFFFF);
+        showPhotoThrough(pageRootView);
+    }
+
+    // اللوحات نص شفافة، والكلام اللي فوق الصورة مباشرة أبيض بظل خفيف
+    private void showPhotoThrough(View v) {
+        if (v instanceof androidx.cardview.widget.CardView) {
+            androidx.cardview.widget.CardView card = (androidx.cardview.widget.CardView) v;
+            int color = androidx.core.content.ContextCompat.getColor(getContext(), R.color.card_white);
+            card.setCardElevation(0);
+            card.setCardBackgroundColor((color & 0x00FFFFFF) | 0xB3000000);
+            return;
+        }
+        int id = v.getId();
+        if (id == R.id.current_location || id == R.id.adjustment_text || id == R.id.is_manual_location) {
+            TextView text = (TextView) v;
+            text.setTextColor(0xFFFFFFFF);
+            text.setShadowLayer(4f, 0f, 1f, 0xCC000000);
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) showPhotoThrough(group.getChildAt(i));
+        }
     }
 
     // ── التابات: الصلاة المختارة بلون مميز، والصلاة اللي عليها الدور بإطار لو مش مختارة ──

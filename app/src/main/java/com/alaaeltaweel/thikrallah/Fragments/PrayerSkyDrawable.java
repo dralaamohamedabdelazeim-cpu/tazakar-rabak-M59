@@ -83,10 +83,10 @@ class PrayerSkyDrawable extends Drawable {
         }
     }
 
-    /** صورة في شريط أعلى الصفحة (center-crop) وتتلاشى تدريجيًا في لون الصفحة. */
+    /** صورة خلفية للصفحة كلها (center-crop) وفوقها تعتيم خفيف. */
     private void drawPhoto(Canvas canvas, Rect b) {
         float w = b.width();
-        float bannerH = Math.min(340 * d, b.height());
+        float bannerH = b.height(); // الصورة مالية الصفحة كلها
 
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(null);
@@ -114,7 +114,7 @@ class PrayerSkyDrawable extends Drawable {
 
         // تعتيم خفيف فوق الصورة عشان الكتابة تبان، وتلاشي تدريجي في لون الصفحة تحت
         paint.setShader(new LinearGradient(0, b.top, 0, b.top + bannerH,
-                new int[]{0x66000000, 0x00000000, 0x00000000, bottom}, new float[]{0f, 0.30f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{0x66000000, 0x11000000, 0x22000000, 0x99000000}, new float[]{0f, 0.30f, 0.70f, 1f}, Shader.TileMode.CLAMP));
         paint.setAlpha(alpha);
         canvas.drawRect(b.left, b.top, b.right, b.top + bannerH, paint);
         paint.setShader(null);
