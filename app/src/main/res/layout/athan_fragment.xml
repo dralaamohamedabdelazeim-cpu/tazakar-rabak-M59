@@ -22,6 +22,18 @@
             android:textColor="@color/text_primary"
             android:textSize="18sp" />
 
+        <TextView
+            android:id="@+id/today_sunrise"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:paddingBottom="4dp"
+            android:shadowColor="#CC000000"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp" />
+
         <View
             style="@style/Divider"
             android:id="@+id/divider_1"
@@ -50,7 +62,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             android:orientation="horizontal"
-            android:weightSum="5">
+            android:weightSum="6">
 
             <TextView
                 android:id="@+id/tab_btn_fajr"
@@ -66,6 +78,20 @@
                 android:textColor="@color/on_accent"
                 android:textSize="14sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tab_btn_sunrise"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/tab_bg_unselected"
+                android:gravity="center"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp"
+                android:text="@string/sunrise_tab"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
 
             <TextView
                 android:id="@+id/tab_btn_dhuhr"
@@ -308,6 +334,9 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
+</LinearLayout><!-- end tab_content_fajr -->
+
+        <LinearLayout android:id="@+id/tab_content_sunrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
         <!-- شروق -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
@@ -319,9 +348,13 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
+                android:orientation="vertical"
                 android:padding="14dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
                 <TextView
                     android:id="@+id/sunrise_name"
                     android:layout_width="0dp"
@@ -339,9 +372,19 @@
                     android:text=""
                     android:textColor="@color/text_secondary"
                     android:textSize="16sp" />
+                </LinearLayout>
+                <RadioGroup
+                    android:id="@+id/sunrise_sound"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp">
+                    <RadioButton android:id="@+id/sunrise_sound_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="زقزقة العصافير ١" android:textColor="@color/text_primary"/>
+                    <RadioButton android:id="@+id/sunrise_sound_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="زقزقة العصافير ٢" android:textColor="@color/text_primary"/>
+                    <RadioButton android:id="@+id/sunrise_sound_silent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="صامت" android:textColor="@color/text_primary"/>
+                </RadioGroup>
             </LinearLayout>
         </androidx.cardview.widget.CardView>
-        </LinearLayout><!-- end tab_content_fajr -->
+        </LinearLayout><!-- end tab_content_sunrise -->
 
         <LinearLayout android:id="@+id/tab_content_dhuhr" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
         <!-- ظهر -->
