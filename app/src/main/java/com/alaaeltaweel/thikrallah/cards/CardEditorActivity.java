@@ -487,6 +487,32 @@ public class CardEditorActivity extends AppCompatActivity {
         }
     }
 
+    // اسم الصورة حسب محتواها (عنوان البطاقة، أو آية / حديث / ذكر)، ومعاه التاريخ والوقت علشان ما يتكررش
+    private String cardFileName() {
+        String name = cleanName(state.headline);
+        if (name.isEmpty()) name = kindOf(state.body, state.details);
+        String when = new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", java.util.Locale.US)
+                .format(new java.util.Date());
+        return name + "_" + when + ".png";
+    }
+
+    private static String kindOf(String body, String details) {
+        String text = body == null ? "" : body;
+        String source = details == null ? "" : details;
+        if (text.contains("﴿") || source.contains("سورة")) return "آية_قرآنية";
+        if (source.matches("(?s).*(رواه|البخاري|مسلم|الترمذي|أبو داود|النسائي|ابن ماجه|متفق عليه).*")) {
+            return "حديث_شريف";
+        }
+        return "ذكر_ودعاء";
+    }
+
+    // يشيل الرموز اللي ما تنفعش في أسماء الملفات ويقصر الاسم الطويل
+    private static String cleanName(String text) {
+        if (text == null) return "";
+        String name = text.replaceAll("[\\\\/:*?\"<>|.\\p{Cntrl}]", " ").trim().replaceAll("\\s+", "_");
+        return name.length() > 40 ? name.substring(0, 40) : name;
+    }
+
     private File writeToCache(Bitmap bmp) throws Exception {
         File dir = new File(getCacheDir(), "cards");
         if (!dir.exists()) dir.mkdirs();
@@ -498,7 +524,7 @@ public class CardEditorActivity extends AppCompatActivity {
                 if (o.lastModified() < limit) o.delete();
             }
         }
-        File out = new File(dir, "card_" + System.currentTimeMillis() + ".png");
+        File out = new File(dir, cardFileName());
         FileOutputStream fos = new FileOutputStream(out);
         try {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
@@ -524,7 +550,7 @@ public class CardEditorActivity extends AppCompatActivity {
 
     private boolean saveToGallery(Bitmap bmp) {
         try {
-            String name = "ThikrCard_" + System.currentTimeMillis() + ".png";
+            String name = cardFileName();
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Images.Media.DISPLAY_NAME, name);
