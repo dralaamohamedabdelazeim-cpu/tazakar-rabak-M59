@@ -161,7 +161,7 @@ public class EidActivity extends AppCompatActivity {
         TextView t = text("🔊  تجربة الصوت", 18, TEXT);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(t);
-        card.addView(text("بيشغل التكبير فوراً بمستوى صوت الأذان، ولو دوست على إشعاره بيقف.", 13, TEXT2));
+        card.addView(text("بيشغل التكبير فوراً بمستوى صوت الأذان، ولو دوست \"إيقاف الصوت\" بيقف.", 13, TEXT2));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
@@ -171,6 +171,25 @@ public class EidActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(10);
         card.addView(row, lp);
+
+        // زر إيقاف الصوت جوه الشاشة (من غير ما تحتاج تنزّل الإشعارات وتوسّعها)
+        Button stop = new Button(this);
+        stop.setAllCaps(false);
+        stop.setText("⏹  إيقاف الصوت");
+        stop.setTextColor(0xFFFFFFFF);
+        stop.setBackgroundColor(0xFFB3261E);
+        stop.setOnClickListener(v -> {
+            Context c = getApplicationContext();
+            // نفس اللي بيعمله زر "إيقاف الصوت" في الإشعار
+            c.sendBroadcast(new Intent(c, com.alaaeltaweel.thikrallah.Notification.ThikrAlarmReceiver.class)
+                    .setAction(PrayerReminderSoundService.ACTION_STOP));
+        });
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        sp.topMargin = dp(8);
+        sp.leftMargin = dp(4);
+        sp.rightMargin = dp(4);
+        card.addView(stop, sp);
         root.addView(card, cardParams());
     }
 
