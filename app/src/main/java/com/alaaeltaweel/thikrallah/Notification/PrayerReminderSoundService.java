@@ -485,7 +485,7 @@ public class PrayerReminderSoundService extends Service {
         PendingIntent wakePi = PendingIntent.getActivity(this, prayerKey.hashCode() + salt, wakeIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        // الضغط على الإشعار بيوقف الصوت (intent صريح للـ receiver)
+        // زرّ "إيقاف الصوت" (intent صريح للـ receiver)
         Intent stopIntent = new Intent(this, ThikrAlarmReceiver.class).setAction(ACTION_STOP);
         PendingIntent stopPi = PendingIntent.getBroadcast(this, prayerKey.hashCode() + salt + 1, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -501,7 +501,7 @@ public class PrayerReminderSoundService extends Service {
                 .setGroup("prayer_reminder_sound_group")   // مجموعة لوحدها (نفس سبب إشعار التايمر)
                 .setAutoCancel(true)
                 .setVibrate(new long[]{0, 500, 200, 500})
-                .setContentIntent(stopPi)
+                // من غير contentIntent: الضغط على الإشعار مبيعملش حاجة، والإيقاف بزرّ "إيقاف الصوت" بس
                 .addAction(0, "إيقاف الصوت", stopPi);
         // الشاشة المقفولة/مطفية بس هي اللي محتاجة تتفتح. لو التطبيق مفتوح قدامك، WakeUpActivity بتعمل moveTaskToBack
         // فكانت بتطلّعك من التطبيق وهو شغّال.
