@@ -1,0 +1,17 @@
+# تصغير المكتبات بس. كود التطبيق نفسه بيفضل كله زي ما هو.
+-dontobfuscate
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,SourceFile,LineNumberTable
+-keep class com.alaaeltaweel.** { *; }
+-keep class com.quran.** { *; }
+-keep class net.time4j.** { *; }
+-keep class com.squareup.moshi.** { *; }
+-keep class com.mikepenz.** { *; }
+-keep class com.vanniktech.** { *; }
+-keep class me.grantland.** { *; }
+-keep class com.readystatesoftware.** { *; }
+-keep class * extends androidx.fragment.app.Fragment { <init>(); }
+-keep class * extends android.preference.Preference { <init>(...); }
+-keep class * extends androidx.preference.Preference { <init>(...); }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-dontwarn **
