@@ -506,7 +506,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
             callStateCallbackRef = new MyCallStateCallback();
 
-            tm.registerTelephonyCallback(getMainExecutor(), callStateCallbackRef);
+            try { tm.registerTelephonyCallback(getMainExecutor(), callStateCallbackRef); } catch (SecurityException e) { Timber.d("no phone permission"); }
 
         } else {
 
@@ -563,7 +563,7 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
                 }
 
             };
-            tm.listen(phoneStateListenerRef, PhoneStateListener.LISTEN_CALL_STATE);
+            try { tm.listen(phoneStateListenerRef, PhoneStateListener.LISTEN_CALL_STATE); } catch (SecurityException e) { Timber.d("no phone permission"); }
 
         }
 
