@@ -123,13 +123,13 @@ private PhoneStateListener phoneStateListener;
                 }
             }
         };
-        tm.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE);
+        try { tm.listen(phoneStateListener, PhoneStateListener.LISTEN_CALL_STATE); } catch (SecurityException e) { Log.d(TAG, "no phone permission"); }
     }
 
     private void unregisterCallListener() {
         TelephonyManager tm = (TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
         if (tm != null && phoneStateListener != null) {
-            tm.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE);
+            try { tm.listen(phoneStateListener, PhoneStateListener.LISTEN_NONE); } catch (SecurityException e) { Log.d(TAG, "no phone permission"); }
         }
 	}
 	@Override
