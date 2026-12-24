@@ -64,71 +64,10 @@ public class PrefsGeneralFragment extends PreferenceFragmentCompat implements On
         Preference deviceOptimizationPref = findPreference("device_optimization_button");
         if (deviceOptimizationPref != null) {
             deviceOptimizationPref.setOnPreferenceClickListener(preference -> {
-                showDeviceOptimizationDialog();
+                startActivity(new android.content.Intent(requireContext(),
+                        com.alaaeltaweel.thikrallah.Utilities.PhoneCheckActivity.class));
                 return true;
             });
-        }
-    }
-
-    private void showDeviceOptimizationDialog() {
-        Context context = requireContext();
-
-        // 1) شاشة الشركة المخصصة (لو الجهاز عنده واحدة معروفة)
-        boolean foundOemIntent = false;
-        for (final Intent intent : POWERMANAGER_INTENTS) {
-            if (context.getPackageManager().resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                foundOemIntent = true;
-                new AlertDialog.Builder(context)
-                        .setTitle(R.string.autostart)
-                        .setMessage(R.string.autostart_message)
-                        .setPositiveButton(R.string.dialog_ok, (dialog, which) -> {
-                            try {
-                                startActivity(intent);
-                            } catch (Exception ignored) {}
-                        })
-                        .setNegativeButton(R.string.cancel, null)
-                        .create().show();
-                break;
-            }
-        }
-
-        // 2) لو مفيش شاشة شركة معروفة - نوريله صفحة إعدادات التطبيق العامة
-        if (!foundOemIntent) {
-            new AlertDialog.Builder(context)
-                    .setTitle(R.string.battery_manual_title)
-                    .setMessage(R.string.battery_manual_message)
-                    .setPositiveButton(R.string.dialog_ok, (dialog, which) -> {
-                        try {
-                            Intent appSettingsIntent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                            appSettingsIntent.setData(Uri.parse("package:" + context.getPackageName()));
-                            startActivity(appSettingsIntent);
-                        } catch (Exception ignored) {}
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create().show();
-        }
-
-        // 3) استثناء البطارية القياسي (مش خاص بشركة معينة)
-        PowerManager powerManager = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && powerManager != null && !powerManager.isIgnoringBatteryOptimizations(context.getPackageName())) {
-            try {
-                Intent batteryIntent = new Intent();
-                batteryIntent.setAction(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                batteryIntent.setData(Uri.parse("package:" + context.getPackageName()));
-                startActivity(batteryIntent);
-            } catch (Exception ignored) {}
-        }
-
-        // 4) المنبه الدقيق (Android 12+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-            if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
-                try {
-                    Intent exactAlarmIntent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                    exactAlarmIntent.setData(Uri.parse("package:" + context.getPackageName()));
-                    startActivity(exactAlarmIntent);
-                } catch (Exception ignored) {}
-            }
         }
     }
 
