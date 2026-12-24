@@ -1,9 +1,6 @@
 package com.alaaeltaweel.thikrallah.Utilities;
 
 import android.app.Activity;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -15,10 +12,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import com.alaaeltaweel.thikrallah.Fragments.PrefsGeneralFragment;
-import com.alaaeltaweel.thikrallah.Notification.ThikrAlarmReceiver;
 
 /** شاشة "ليه الأذان مش شغال؟". */
 public class PhoneCheckActivity extends Activity {
@@ -81,15 +76,6 @@ public class PhoneCheckActivity extends Activity {
             }
         }
         add("!", 0xFFB8860B, "التشغيل التلقائي (راجعها بنفسك)", "فتح", auto);
-
-        TextView test = text("جرب الأذان بعد دقيقة", 17, NAVY);
-        test.setGravity(Gravity.CENTER);
-        test.setPadding(0, dp(12), 0, dp(12));
-        test.setBackground(shape(GOLD));
-        test.setOnClickListener(v -> testAthan());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(16);
-        list.addView(test, lp);
     }
 
     private void row(String name, boolean ok, Intent fix) {
@@ -131,22 +117,6 @@ public class PhoneCheckActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         list.addView(row, lp);
-    }
-
-    private void testAthan() {
-        Intent i = new Intent(this, ThikrAlarmReceiver.class)
-                .putExtra("com.alaaeltaweel.thikrallah.datatype", "athan1")
-                .putExtra("isTestTrigger", true);
-        PendingIntent pi = PendingIntent.getBroadcast(this, 9912, i,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-        long at = System.currentTimeMillis() + 60000L;
-        if (PhoneCheck.exactAlarms(this)) {
-            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, pi), pi);
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        }
-        Toast.makeText(this, "اقفل الشاشة واستنى دقيقة", Toast.LENGTH_LONG).show();
     }
 
     private TextView text(String s, float sp, int color) {
