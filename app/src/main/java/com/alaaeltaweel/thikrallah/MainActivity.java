@@ -486,8 +486,14 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
                 Log.d(TAG, "provider is " + provider.toString());
 
 
-                Location location = locationManager.getLastKnownLocation(provider);
-                locationManager.requestLocationUpdates(provider, 0, 0, this);
+                // ✅ بعض الهواتف بترفض مزود الموقع لو الإذن تقريبي بس
+                Location location = null;
+                try {
+                    location = locationManager.getLastKnownLocation(provider);
+                    locationManager.requestLocationUpdates(provider, 0, 0, this);
+                } catch (SecurityException e) {
+                    Log.e(TAG, "location provider not allowed: " + provider, e);
+                }
                 Log.d(TAG, "requesting best provider: " + provider);
 
                 if (location != null) {
