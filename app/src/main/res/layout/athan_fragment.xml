@@ -12,18 +12,6 @@
         android:padding="12dp">
 
         <TextView
-            android:id="@+id/phone_warning"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#D9534F"
-            android:gravity="center"
-            android:padding="10dp"
-            android:text="فيه مشكلة ممكن تمنع الأذان، اضغط للحل   ✕"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
-        <TextView
             android:id="@+id/Hijri_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
