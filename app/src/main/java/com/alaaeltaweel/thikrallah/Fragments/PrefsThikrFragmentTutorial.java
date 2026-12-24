@@ -186,6 +186,12 @@ public class PrefsThikrFragmentTutorial extends PreferenceFragmentCompat impleme
 
 	@Override
 	public void onDisplayPreferenceDialog(Preference preference) {
+		// "ذكرني بالله كل" بيفتح شكل المربعات
+		if ("RemindMeEvery".equals(preference.getKey()) && preference instanceof androidx.preference.ListPreference) {
+			com.alaaeltaweel.thikrallah.Utilities.IntervalGridDialog.show(requireContext(),
+					(androidx.preference.ListPreference) preference);
+			return;
+		}
 		// اختيار الأذان بيفتح شاشة الكروت بدل القايمة القديمة (زي شاشة إعدادات الأذان)
 		String prefKey = preference.getKey();
 		if (prefKey != null && prefKey.endsWith("_reminder_type") && !prefKey.startsWith("general")) {

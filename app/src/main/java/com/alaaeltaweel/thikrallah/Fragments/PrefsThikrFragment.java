@@ -305,6 +305,12 @@ public class PrefsThikrFragment extends PreferenceFragmentCompat implements OnSh
 	}
 	@Override
 	public void onDisplayPreferenceDialog(Preference preference) {
+		// "ذكرني بالله كل" بيفتح شكل المربعات
+		if ("RemindMeEvery".equals(preference.getKey()) && preference instanceof androidx.preference.ListPreference) {
+			com.alaaeltaweel.thikrallah.Utilities.IntervalGridDialog.show(requireContext(),
+					(androidx.preference.ListPreference) preference);
+			return;
+		}
 		DialogFragment dialogFragment = null;
 		if (preference instanceof TimePreference) {
 			dialogFragment = TimePreferenceUI.newInstance(preference);
