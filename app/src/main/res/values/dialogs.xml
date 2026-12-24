@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- الشكل الموحد للنوافذ: كحلي ودهبي -->
+    <style name="TazakarDialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dlg_bg</item>
+        <item name="android:colorBackground">#132038</item>
+        <item name="android:textColorPrimary">#F3EBD6</item>
+        <item name="android:textColorSecondary">#C9BD9A</item>
+        <item name="android:textColorHint">#8F8A7C</item>
+        <item name="android:colorAccent">#D4AF37</item>
+        <item name="android:colorControlNormal">#D4AF37</item>
+        <item name="android:colorControlActivated">#D4AF37</item>
+        <item name="colorAccent">#D4AF37</item>
+        <item name="colorControlNormal">#D4AF37</item>
+        <item name="colorControlActivated">#D4AF37</item>
+        <item name="textColorAlertDialogListItem">#F3EBD6</item>
+        <item name="android:windowTitleStyle">@style/TazakarDialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/TazakarButton.Filled</item>
+        <item name="buttonBarNegativeButtonStyle">@style/TazakarButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/TazakarButton</item>
+    </style>
+
+    <style name="TazakarDialogPlatform" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dlg_bg</item>
+        <item name="android:colorBackground">#132038</item>
+        <item name="android:textColorPrimary">#F3EBD6</item>
+        <item name="android:textColorSecondary">#C9BD9A</item>
+        <item name="android:textColorHint">#8F8A7C</item>
+        <item name="android:colorAccent">#D4AF37</item>
+        <item name="android:colorControlNormal">#D4AF37</item>
+        <item name="android:colorControlActivated">#D4AF37</item>
+        <item name="android:windowTitleStyle">@style/TazakarDialogTitle</item>
+        <item name="android:buttonBarButtonStyle">@style/TazakarButtonPlatform</item>
+    </style>
+
+    <style name="TazakarDialogTitle" parent="android:TextAppearance.Material.Title">
+        <item name="android:textColor">#D4AF37</item>
+    </style>
+
+    <style name="TazakarButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+        <item name="android:background">@drawable/dlg_btn</item>
+        <item name="android:textColor">#D4AF37</item>
+    </style>
+
+    <style name="TazakarButton.Filled">
+        <item name="android:background">@drawable/dlg_btn_filled</item>
+        <item name="android:textColor">#132038</item>
+    </style>
+
+    <style name="TazakarButtonPlatform" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/dlg_btn</item>
+        <item name="android:textColor">#D4AF37</item>
+    </style>
+</resources>
