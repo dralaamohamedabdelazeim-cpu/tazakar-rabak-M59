@@ -66,10 +66,11 @@ public class TimePreferenceUI extends PreferenceDialogFragmentCompat {
             isPickerSupported = false;
         }
 
+        mContext = new android.view.ContextThemeWrapper(mContext, com.alaaeltaweel.thikrallah.R.style.TazakarDialogPlatform);
         lastHour = TimePreferenceUI.getHour(time);
         lastMinute = TimePreferenceUI.getMinute(time);
         if (!isPickerSupported) {
-            LayoutInflater inflater = (LayoutInflater) mContext.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
+            LayoutInflater inflater = LayoutInflater.from(mContext);
             view = inflater.inflate(R.layout.time_picker_alternative, null);
             hour_text = view.findViewById(R.id.hour_text);
             minutes_text = view.findViewById(R.id.minute_text);

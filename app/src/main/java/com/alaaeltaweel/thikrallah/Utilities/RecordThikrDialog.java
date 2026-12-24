@@ -69,7 +69,7 @@ public class RecordThikrDialog extends DialogFragment {
         context=this.getActivity();
         AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
         LayoutInflater inflater= (LayoutInflater)this.getActivity().getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View view=inflater.inflate(R.layout.add_thikr, null);
+        View view=inflater.cloneInContext(new android.view.ContextThemeWrapper(this.getActivity(), com.alaaeltaweel.thikrallah.R.style.TazakarDialog)).inflate(R.layout.add_thikr, null);
         builder.setView(view);
         final MyThikrDialogInterface my_interface = (MyThikrDialogInterface)getTargetFragment();
         thikr_text_edittext_view=(EditText)view.findViewById(R.id.thikr_text);
