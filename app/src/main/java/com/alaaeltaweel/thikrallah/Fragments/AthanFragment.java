@@ -286,7 +286,6 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         this.updateprayerTimes();
 
         setupSunriseSound(view);
-        setupPhoneWarning(view);
 
         // ✅ منطق التابات - إظهار كارد الصلاة المختارة وإخفاء الباقي
         View tabFajr = view.findViewById(R.id.tab_content_fajr);
@@ -330,34 +329,6 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
         applyTabs(computeNextTab());
 
         return view;
-    }
-
-    // ── شريط التحذير: يظهر بس لو فيه إذن ناقص ──
-    private View phoneWarning;
-
-    private void setupPhoneWarning(View view) {
-        phoneWarning = view.findViewById(R.id.phone_warning);
-        phoneWarning.setOnTouchListener((v, e) -> {
-            if (e.getAction() != android.view.MotionEvent.ACTION_UP) return true;
-            // ✕ في الناحية الشمال: يقفل الشريط لحد ما الأذونات تتغير
-            if (e.getX() < v.getWidth() * 0.18f) {
-                mPrefs.edit().putInt("phoneWarningClosed",
-                        com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.missing(v.getContext())).apply();
-                v.setVisibility(View.GONE);
-            } else {
-                startActivity(new android.content.Intent(v.getContext(),
-                        com.alaaeltaweel.thikrallah.Utilities.PhoneCheckActivity.class));
-            }
-            return true;
-        });
-        updatePhoneWarning();
-    }
-
-    private void updatePhoneWarning() {
-        if (phoneWarning == null || getContext() == null) return;
-        int missing = com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.missing(getContext());
-        boolean show = missing != 0 && missing != mPrefs.getInt("phoneWarningClosed", 0);
-        phoneWarning.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
     // ── صوت الشروق: عصافير 1 / عصافير 2 / صامت ──
@@ -682,7 +653,6 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
 
     @Override
     public void onResume() {
-        updatePhoneWarning();
         super.onResume();
         PreferenceManager.getDefaultSharedPreferences(this.getContext()).registerOnSharedPreferenceChangeListener(prefListener);
         this.updateprayerTimes();
