@@ -144,6 +144,10 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
         }
 
         String dataType = data.getString("com.alaaeltaweel.thikrallah.datatype");
+        // تسجيل وصول منبه الأذان (للتشخيص)
+        if (dataType != null && dataType.startsWith("athan") && !data.getBoolean("isTestTrigger", false)) {
+            com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.fired(context, dataType);
+        }
         if (dataType != null && (MainActivity.DATA_TYPE_GENERAL_THIKR.equals(dataType) || dataType.contains(MainActivity.DATA_TYPE_ATHAN))) {
             com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(context, "وصل منبه: " + dataType);
             if (MainActivity.DATA_TYPE_GENERAL_THIKR.equals(dataType)) {

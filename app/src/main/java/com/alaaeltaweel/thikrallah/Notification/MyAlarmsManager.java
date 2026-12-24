@@ -675,6 +675,7 @@ private void setAlarmClockHighPriority(long timeInMilliseconds, PendingIntent op
         // ✅ الأذان
         PendingIntent pendingIntentAthan = PendingIntent.getBroadcast(context, requestCode, launchIntent.putExtra("com.alaaeltaweel.thikrallah.datatype", datatype), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         alarmMgr.cancel(pendingIntentAthan);
+        if (!isAthanReminder) com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.forget(context, datatype);
         if (isAthanReminder) {
             Calendar calendar0 = Calendar.getInstance();
             calendar0.set(Calendar.HOUR_OF_DAY, Integer.parseInt(prayerTimes[prayerPosition].split(":", 3)[0]));
@@ -686,6 +687,7 @@ private void setAlarmClockHighPriority(long timeInMilliseconds, PendingIntent op
                 calendar0.add(Calendar.HOUR, 24);
                 setAlarm(calendar0, pendingIntentAthan);
             }
+            com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.scheduled(context, datatype, calendar0.getTimeInMillis());
         }
 
         // ✅ تنبيه قبل الصلاة بـ 15 دقيقة
