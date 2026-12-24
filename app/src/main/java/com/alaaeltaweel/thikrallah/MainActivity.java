@@ -297,7 +297,8 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
     @Override
     public void requestOverLayPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (!Settings.canDrawOverlays(this)) {
+            // بعد التثبيت، الإذن الناقص بتعرضه شاشة الفحص بدل الرسالة دي
+            if (!Settings.canDrawOverlays(this) && !mPrefs.getBoolean("permissionsRequested", false)) {
                 Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + this.getPackageName()));
                 showMessageAndLaunchIntent(intent, R.string.need_overlay_permission_title, R.string.need_overlay_permission_message);
@@ -687,6 +688,17 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
 
         }
         // مش أثناء التثبيت الأول، علشان طلبات البطارية ما تتكررش
+        // شاشة "ليه الأذان مش شغال؟" تفتح لوحدها بس لو ظهر إذن ناقص جديد (مش أثناء التثبيت)
+        if (savedInstanceState == null && getIntent().getExtras() == null
+                && !mPrefs.getBoolean("isFirstLaunch", true)
+                && mPrefs.getBoolean("permissionsRequested", false)) {
+            int missing = com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.missing(this);
+            if ((missing & ~mPrefs.getInt("phoneCheckSeen", 0)) != 0) {
+                startActivity(new Intent(this, com.alaaeltaweel.thikrallah.Utilities.PhoneCheckActivity.class));
+            }
+            mPrefs.edit().putInt("phoneCheckSeen", missing).apply();
+        }
+
         if (!mPrefs.getBoolean("isFirstLaunch", true) && !mPrefs.getBoolean("protected", false)) {
             try { showDeviceOptimizationDialog(false); } catch (Exception e) { Log.e(TAG, "optimization dialog failed", e); }
         }
