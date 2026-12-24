@@ -336,15 +336,15 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
 
     private void setupSunriseSound(View view) {
         android.widget.RadioGroup group = view.findViewById(R.id.sunrise_sound);
-        final int[] ids = {R.id.sunrise_sound_1, R.id.sunrise_sound_2, R.id.sunrise_sound_silent};
+        final int[] ids = {R.id.sunrise_sound_1, R.id.sunrise_sound_2, R.id.sunrise_sound_silent, R.id.sunrise_sound_none};
         int saved = mPrefs.getInt(SunriseReceiver.PREF_SOUND, SunriseReceiver.SOUND_BIRDS_1);
-        group.check(ids[Math.max(0, Math.min(saved, 2))]);
+        group.check(ids[Math.max(0, Math.min(saved, 3))]);
         group.setOnCheckedChangeListener((g, checkedId) -> {
-            int choice = checkedId == ids[0] ? 0 : (checkedId == ids[1] ? 1 : 2);
+            int choice = checkedId == ids[0] ? 0 : (checkedId == ids[1] ? 1 : (checkedId == ids[2] ? 2 : 3));
             mPrefs.edit().putInt(SunriseReceiver.PREF_SOUND, choice).apply();
             // نسمّع المستخدم الصوت اللي اختاره
             stopSunrisePreview();
-            if (choice != SunriseReceiver.SOUND_SILENT) {
+            if (choice == 0 || choice == 1) {
                 sunrisePreview = android.media.MediaPlayer.create(getContext(),
                         choice == 0 ? R.raw.sunrise_birds1 : R.raw.sunrise_birds2);
                 if (sunrisePreview != null) sunrisePreview.start();
