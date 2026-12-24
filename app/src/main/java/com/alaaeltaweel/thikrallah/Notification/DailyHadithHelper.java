@@ -1060,6 +1060,10 @@ public class DailyHadithHelper {
                 .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                 .setAutoCancel(true);
         if (pi != null) b.setContentIntent(pi);
+        // دعاء النوم والصباح والمساء يختفي لوحده بعد نص ساعة
+        if (T_DUA.equals(type) && (sub.contains("النوم") || sub.contains("الصباح") || sub.contains("المساء"))) {
+            b.setTimeoutAfter(30 * 60 * 1000L);
+        }
         Notification n = b.build();
         nm.notify(NOTIFICATION_ID + slot, n);
     }

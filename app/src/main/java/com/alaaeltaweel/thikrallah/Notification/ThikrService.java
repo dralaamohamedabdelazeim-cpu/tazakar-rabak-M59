@@ -328,6 +328,7 @@ private PhoneStateListener phoneStateListener;
                     manager.createNotificationChannel(chan);
                     mBuilder.setChannelId(NOTIFICATION_CHANNEL_ID);
                 }
+                mBuilder.setTimeoutAfter(30 * 60 * 1000L); // يختفي بعد نص ساعة
                 mNotificationManager.notify(NOTIFICATION_ID_MORNING_NIGHT_THIKR, mBuilder.build());
 			}else{
 				//new here
@@ -379,6 +380,7 @@ private PhoneStateListener phoneStateListener;
                     manager.createNotificationChannel(chan);
                     mBuilder.setChannelId(NOTIFICATION_CHANNEL_ID);
                 }
+                mBuilder.setTimeoutAfter(30 * 60 * 1000L); // يختفي بعد نص ساعة
                 mNotificationManager.notify(NOTIFICATION_ID_MORNING_NIGHT_THIKR, mBuilder.build());
 			}else{
 				if (!isInCall()) {

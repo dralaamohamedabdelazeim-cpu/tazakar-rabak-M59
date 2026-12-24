@@ -22,10 +22,16 @@ public class SunriseReceiver extends BroadcastReceiver {
     public static final String PREF_SOUND = "sunriseSound";
     public static final int SOUND_BIRDS_1 = 0;
     public static final int SOUND_SILENT = 2;
+    public static final int SOUND_NONE = 3; // بدون صوت وبدون إشعار
 
     @Override
     public void onReceive(Context context, Intent intent) {
         int choice = PreferenceManager.getDefaultSharedPreferences(context).getInt(PREF_SOUND, SOUND_BIRDS_1);
+        if (choice == SOUND_NONE) {
+            // مفيش إشعار النهاردة، بس نجدول شروق بكرة
+            new MyAlarmsManager(context.getApplicationContext()).UpdateAllApplicableAlarms();
+            return;
+        }
         int raw = choice == SOUND_SILENT ? 0 : (choice == 1 ? R.raw.sunrise_birds2 : R.raw.sunrise_birds1);
         Uri sound = raw == 0 ? null : Uri.parse("android.resource://" + context.getPackageName()
                 + "/raw/" + context.getResources().getResourceEntryName(raw));
