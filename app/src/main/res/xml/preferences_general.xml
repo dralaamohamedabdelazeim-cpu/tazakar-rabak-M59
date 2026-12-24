@@ -7,6 +7,10 @@
         android:title="استقرار الأذان والتذكيرات"
         android:layout="@layout/preference_catagory">
         <Preference
+            android:key="phone_check"
+            android:title="ليه الأذان مش شغال؟"
+            android:summary="فحص أذونات الهاتف وتجربة الأذان" />
+        <Preference
             android:key="device_optimization_button"
             android:title="@string/device_optimization_button_title"
             android:summary="@string/device_optimization_button_summary" />
