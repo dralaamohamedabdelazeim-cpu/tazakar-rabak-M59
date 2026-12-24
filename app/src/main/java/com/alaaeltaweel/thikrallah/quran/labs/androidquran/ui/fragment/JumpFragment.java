@@ -53,7 +53,7 @@ public class JumpFragment extends DialogFragment {
   public Dialog onCreateDialog(Bundle savedInstanceState) {
     Activity activity = getActivity();
     LayoutInflater inflater = activity.getLayoutInflater();
-    @SuppressLint("InflateParams") View layout = inflater.inflate(R.layout.jump_dialog, null);
+    @SuppressLint("InflateParams") View layout = inflater.cloneInContext(new android.view.ContextThemeWrapper(activity, com.alaaeltaweel.thikrallah.R.style.TazakarDialog)).inflate(R.layout.jump_dialog, null);
 
     AlertDialog.Builder builder = new AlertDialog.Builder(activity);
     builder.setTitle(activity.getString(R.string.menu_jump));

@@ -84,9 +84,9 @@ public class TagBookmarkDialog extends DialogFragment {
   private ListView createTagsListView() {
     final FragmentActivity activity = getActivity();
 
-    mAdapter = new TagsAdapter(activity, mTagBookmarkPresenter);
+    mAdapter = new TagsAdapter(new android.view.ContextThemeWrapper(activity, com.alaaeltaweel.thikrallah.R.style.TazakarDialog), mTagBookmarkPresenter);
 
-    final ListView listview = new ListView(activity);
+    final ListView listview = new ListView(new android.view.ContextThemeWrapper(activity, com.alaaeltaweel.thikrallah.R.style.TazakarDialog));
     listview.setAdapter(mAdapter);
     listview.setChoiceMode(ListView.CHOICE_MODE_MULTIPLE);
     listview.setOnItemClickListener((parent, view, position, id) -> {

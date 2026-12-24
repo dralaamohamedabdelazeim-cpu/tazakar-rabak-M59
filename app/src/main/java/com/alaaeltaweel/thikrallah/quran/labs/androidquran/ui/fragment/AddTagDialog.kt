@@ -63,7 +63,9 @@ class AddTagDialog : androidx.fragment.app.DialogFragment() {
     val inflater = activity.layoutInflater
 
     @SuppressLint("InflateParams")
-    val layout = inflater.inflate(R.layout.tag_dialog, null)
+    val layout = inflater.cloneInContext(
+        android.view.ContextThemeWrapper(activity, com.alaaeltaweel.thikrallah.R.style.TazakarDialog)
+    ).inflate(R.layout.tag_dialog, null)
 
     val builder = AlertDialog.Builder(activity)
     builder.setTitle(getString(R.string.tag_dlg_title))
