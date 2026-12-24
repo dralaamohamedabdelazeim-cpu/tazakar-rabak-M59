@@ -348,41 +348,38 @@ public final class QuranHomeBlock {
     private static void showFull(final Context ctx, String kind, String source, String text, boolean quran) {
         try {
             final String full = source.isEmpty() ? text : text + "\n\n" + source;
-            ScrollView sv = new ScrollView(ctx);
-            TextView tv = new TextView(ctx);
+            final NiceSheet sheet = new NiceSheet(ctx, kind, "فائدة اليوم", false);
+            TextView tv = sheet.body;
+            tv.setGravity(Gravity.CENTER_HORIZONTAL);
+            tv.setLineSpacing(0f, 1.3f);
             if (quran) {
-                DailyAyahCard.applyQuranText(ctx, tv, text);
+                // الآية بالرسم العثماني زي ما هي، بين قوسين قرآنيين
+                DailyAyahCard.applyQuranText(ctx, tv, "\uFD3F " + text + " \uFD3E");
                 if (!source.isEmpty()) {
                     tv.append("\n\n" + source);
                 }
             } else {
-                tv.setText(full);
+                tv.setTypeface(NiceSheet.naskh(ctx));
+                tv.setText(kind.startsWith("حديث") ? NiceSheet.styleHadith(full) : full);
             }
-            tv.setTextSize(19);
-            tv.setLineSpacing(0f, 1.3f);
-            tv.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            tv.setPadding(dp(ctx, 22), dp(ctx, 14), dp(ctx, 22), dp(ctx, 8));
-            sv.addView(tv);
-            new android.app.AlertDialog.Builder(ctx)
-                    .setTitle(kind)
-                    .setView(sv)
-                    .setPositiveButton("مشاركة", (dlg, w) -> {
-                        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(Intent.EXTRA_TEXT, full);
-                        Intent chooser = Intent.createChooser(send, "مشاركة");
-                        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        ctx.startActivity(chooser);
-                    })
-                    .setNeutralButton("نسخ", (dlg, w) -> {
-                        android.content.ClipboardManager cm = (android.content.ClipboardManager)
-                                ctx.getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) {
-                            cm.setPrimaryClip(android.content.ClipData.newPlainText("text", full));
-                            android.widget.Toast.makeText(ctx, "تم النسخ", android.widget.Toast.LENGTH_SHORT).show();
-                        }
-                    })
-                    .setNegativeButton("إغلاق", null)
-                    .show();
+            tv.setTextSize(22);
+            sheet.addButton("نسخ", true, false, () -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                        ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("text", full));
+                    android.widget.Toast.makeText(ctx, "تم النسخ", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+            sheet.addButton("مشاركة", false, false, () -> {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, full);
+                Intent chooser = Intent.createChooser(send, "مشاركة");
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(chooser);
+            });
+            sheet.addButton("إغلاق", false, true, null);
+            sheet.show();
         } catch (Exception ignored) {
             // لو السياق مش شاشة، مانعملش حاجة
         }

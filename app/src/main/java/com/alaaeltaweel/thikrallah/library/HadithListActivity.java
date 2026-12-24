@@ -166,50 +166,47 @@ public class HadithListActivity extends AppCompatActivity {
         final String title = HadithData.bookName(bookId) + " - حديث رقم " + data.numbers[idx];
         final String body = data.texts[idx];
 
-        ScrollView sv = new ScrollView(this);
-        TextView tv = LibUi.text(this, body, textSp, LibUi.TEXT);
-        tv.setLineSpacing(0f, 1.4f);
-        tv.setTextIsSelectable(true);
-        int pad = LibUi.dp(this, 16);
-        tv.setPadding(pad, pad, pad, pad);
-        sv.addView(tv);
-        LibUi.rtl(sv);
+        final NiceSheet sheet = new NiceSheet(this, "حديث رقم " + data.numbers[idx],
+                HadithData.bookName(bookId), true);
+        sheet.body.setTypeface(NiceSheet.naskh(this));
+        sheet.body.setTextSize(textSp);
+        sheet.body.setLineSpacing(0f, 1.2f);
+        sheet.body.setText(NiceSheet.styleHadith(body));
+        sheet.addTool("A-", () -> resize(sheet, -2f));
+        sheet.addTool("A+", () -> resize(sheet, 2f));
+        sheet.addButton("نسخ", true, false, () -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("hadith", body + "\n\n(" + title + ")"));
+                Toast.makeText(this, "تم النسخ", Toast.LENGTH_SHORT).show();
+            }
+        });
+        sheet.addButton("مشاركة", false, false, () -> shareHadith(title, body));
+        sheet.addButton("إغلاق", false, true, null);
+        sheet.show();
+    }
 
+    private void resize(NiceSheet sheet, float step) {
+        textSp = Math.max(14f, Math.min(40f, textSp + step));
+        prefs.edit().putFloat("hadith_text_sp", textSp).apply();
+        sheet.body.setTextSize(textSp);
+        if (listView != null && listView.getAdapter() instanceof BaseAdapter) {
+            ((BaseAdapter) listView.getAdapter()).notifyDataSetChanged();
+        }
+    }
+
+    private void shareHadith(String title, String body) {
         new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setView(sv)
-                .setPositiveButton("إغلاق", null)
-                .setNeutralButton("نسخ", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) {
-                            cm.setPrimaryClip(ClipData.newPlainText("hadith", body + "\n\n(" + title + ")"));
-                            Toast.makeText(HadithListActivity.this, "تم النسخ", Toast.LENGTH_SHORT).show();
-                        }
+                .setTitle("مشاركة الحديث")
+                .setItems(new String[]{"كنص", "كصورة"}, (d, choice) -> {
+                    if (choice == 1) {
+                        com.alaaeltaweel.thikrallah.cards.CardShare.open(this, "حديث شريف", body, title);
+                        return;
                     }
-                })
-                .setNegativeButton("مشاركة", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        new AlertDialog.Builder(HadithListActivity.this)
-                                .setTitle("مشاركة الحديث")
-                                .setItems(new String[]{"كنص", "كصورة"}, new DialogInterface.OnClickListener() {
-                                    @Override
-                                    public void onClick(DialogInterface d, int choice) {
-                                        if (choice == 1) {
-                                            com.alaaeltaweel.thikrallah.cards.CardShare.open(
-                                                    HadithListActivity.this, "حديث شريف", body, title);
-                                            return;
-                                        }
-                                        Intent share = new Intent(Intent.ACTION_SEND);
-                                        share.setType("text/plain");
-                                        share.putExtra(Intent.EXTRA_TEXT, body + "\n\n(" + title + ")");
-                                        startActivity(Intent.createChooser(share, "مشاركة الحديث"));
-                                    }
-                                })
-                                .show();
-                    }
+                    Intent share = new Intent(Intent.ACTION_SEND);
+                    share.setType("text/plain");
+                    share.putExtra(Intent.EXTRA_TEXT, body + "\n\n(" + title + ")");
+                    startActivity(Intent.createChooser(share, "مشاركة الحديث"));
                 })
                 .show();
     }
