@@ -35,7 +35,7 @@ public class PrefsGeneralFragment extends PreferenceFragmentCompat implements On
 
     // ✅ نفس قائمة شاشات الشركات الموجودة في MainActivity - نسخة محلية عشان الزرار يشتغل
     // بغض النظر عن نوع الـ Activity المضيفة لشاشة الإعدادات
-    private static final Intent[] POWERMANAGER_INTENTS = {
+    public static final Intent[] POWERMANAGER_INTENTS = {
             new Intent().setComponent(new ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")),
             new Intent().setComponent(new ComponentName("com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity")),
             new Intent().setComponent(new ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity")),
@@ -59,6 +59,15 @@ public class PrefsGeneralFragment extends PreferenceFragmentCompat implements On
         addPreferencesFromResource(R.xml.preferences_general);
         initSummary(getPreferenceScreen());
         mContext = this.getContext();
+
+        Preference phoneCheck = findPreference("phone_check");
+        if (phoneCheck != null) {
+            phoneCheck.setOnPreferenceClickListener(p -> {
+                startActivity(new android.content.Intent(requireContext(),
+                        com.alaaeltaweel.thikrallah.Utilities.PhoneCheckActivity.class));
+                return true;
+            });
+        }
 
         // ✅ زرار "تحسين إعدادات الجهاز" - شغال بنفسه من غير ما يعتمد على نوع الـ Activity المضيفة
         Preference deviceOptimizationPref = findPreference("device_optimization_button");

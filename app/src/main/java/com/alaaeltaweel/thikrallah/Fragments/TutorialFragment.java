@@ -87,7 +87,6 @@ public class TutorialFragment extends Fragment {
                 data.putInt(PrefsThikrFragmentTutorial.PREF_XML_FILE, R.xml.prefs_tutorial2);
                 break;
             case 2:
-                mCallback.requestBatteryExclusion() ;
                 data.putInt(PrefsThikrFragmentTutorial.PREF_XML_FILE,R.xml.prefs_tutorial3);
                 break;
             case 3:
