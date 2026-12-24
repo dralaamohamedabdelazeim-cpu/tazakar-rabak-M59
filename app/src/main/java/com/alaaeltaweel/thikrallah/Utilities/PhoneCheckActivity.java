@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.alaaeltaweel.thikrallah.Fragments.PrefsGeneralFragment;
 
@@ -68,14 +69,30 @@ public class PhoneCheckActivity extends Activity {
         row("الموقع (حدده من صفحة الأذان)", PhoneCheck.location(this), details);
 
         // التشغيل التلقائي: أندرويد ما بيسمحش نعرف حالته
-        Intent auto = details;
-        for (Intent i : PrefsGeneralFragment.POWERMANAGER_INTENTS) {
-            if (getPackageManager().resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) != null) {
-                auto = i;
-                break;
+        add("!", 0xFFB8860B, "التشغيل التلقائي (راجعها بنفسك)", "فتح", null);
+    }
+
+    /** نجرب شاشة الشركة، ولو مش متاحة نفتح صفحة التطبيق ونقول للمستخدم يعمل إيه. */
+    private void openAutoStart() {
+        String maker = Build.MANUFACTURER.toLowerCase(java.util.Locale.US);
+        // موبايلات إنفينكس وتكنو وآيتل: الشاشة المباشرة مش بتفتح
+        boolean transsion = maker.contains("infinix") || maker.contains("tecno") || maker.contains("itel");
+        if (!transsion) {
+            for (Intent i : PrefsGeneralFragment.POWERMANAGER_INTENTS) {
+                try {
+                    startActivity(i);
+                    return;
+                } catch (Exception ignored) {
+                }
             }
         }
-        add("!", 0xFFB8860B, "التشغيل التلقائي (راجعها بنفسك)", "فتح", auto);
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) {
+        }
+        Toast.makeText(this, "لو ما لقيتش التشغيل التلقائي هنا، دور عليه في تطبيق مدير الهاتف",
+                Toast.LENGTH_LONG).show();
     }
 
     private void row(String name, boolean ok, Intent fix) {
@@ -102,6 +119,10 @@ public class PhoneCheckActivity extends Activity {
             b.setPadding(dp(14), dp(6), dp(14), dp(6));
             b.setBackground(shape(NAVY));
             b.setOnClickListener(v -> {
+                if (intent == null) {
+                    openAutoStart();
+                    return;
+                }
                 try {
                     startActivity(intent);
                 } catch (Exception e) {
