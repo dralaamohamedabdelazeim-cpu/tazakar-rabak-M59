@@ -31,6 +31,7 @@ public class QuranApplication extends Application {
     try { com.alaaeltaweel.thikrallah.Utilities.ThemeHelper.apply(this); } catch (Exception e) { android.util.Log.e("QuranApplication", "theme apply failed", e); }
     try { Timber.plant(new RecordingLogTree()); } catch (Exception e) { android.util.Log.e("QuranApplication", "timber failed", e); }
     registerActivityLifecycleCallbacks(new com.alaaeltaweel.thikrallah.Fragments.TimeBackground());
+    registerActivityLifecycleCallbacks(new com.alaaeltaweel.thikrallah.Utilities.EdgeInsets());
     this.applicationComponent = initializeInjector();
     try { ApplicationStarter.initialize(this, true); } catch (Exception e) { android.util.Log.e("QuranApplication", "time4j init failed", e); }
 
