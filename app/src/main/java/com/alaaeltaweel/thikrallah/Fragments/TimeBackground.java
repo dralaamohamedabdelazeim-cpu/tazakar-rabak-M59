@@ -65,41 +65,54 @@ public final class TimeBackground implements Application.ActivityLifecycleCallba
                 int page = ContextCompat.getColor(activity, R.color.page_background);
                 content.setBackground(new Photo(bitmap, period, (page & 0x00FFFFFF) | 0xA6000000));
             }
-            if (!(content.getTag() instanceof TimeBackground)) {
-                content.setTag(this);
+            boolean first = !(content.getTag() instanceof Look);
+            content.setTag(new Look(activity));
+            if (first) {
                 // القوائم والشاشات اللي بتتحمل بعد الفتح
-                content.getViewTreeObserver().addOnGlobalLayoutListener(() -> clear(content));
+                content.getViewTreeObserver().addOnGlobalLayoutListener(
+                        () -> clear(content, (Look) content.getTag()));
             }
-            clear(content);
+            clear(content, (Look) content.getTag());
         } catch (Exception e) {
             android.util.Log.e("TimeBackground", "apply failed", e);
         }
     }
 
+    // الألوان والرسمة بتتحمل مرة واحدة كل ما الصفحة تظهر، مش مع كل عنصر
+    private static final class Look {
+        final int page;
+        final int card;
+        final Drawable.ConstantState appBg;
+
+        Look(Context context) {
+            page = ContextCompat.getColor(context, R.color.page_background);
+            card = ContextCompat.getColor(context, R.color.card_white);
+            Drawable drawable = ContextCompat.getDrawable(context, R.drawable.app_bg);
+            appBg = drawable == null ? null : drawable.getConstantState();
+        }
+    }
+
     // يشيل لون الخلفية السادة ويخلي اللوحات نص شفافة
-    private static void clear(View view) {
-        Context context = view.getContext();
-        int page = ContextCompat.getColor(context, R.color.page_background);
+    private static void clear(View view, Look look) {
         if (view instanceof CardView) {
             CardView card = (CardView) view;
             int color = card.getCardBackgroundColor().getDefaultColor();
-            if (color == ContextCompat.getColor(context, R.color.card_white)) {
+            if (color == look.card) {
                 card.setCardElevation(0);
                 card.setCardBackgroundColor((color & 0x00FFFFFF) | 0xD8000000);
             }
         } else if (view.getId() != android.R.id.content) {
             Drawable background = view.getBackground();
-            Drawable appBg = ContextCompat.getDrawable(context, R.drawable.app_bg);
             boolean plain = background instanceof ColorDrawable
-                    && ((ColorDrawable) background).getColor() == page;
-            boolean app = background != null && appBg != null && background.getConstantState() != null
-                    && background.getConstantState().equals(appBg.getConstantState());
+                    && ((ColorDrawable) background).getColor() == look.page;
+            boolean app = background != null && look.appBg != null
+                    && look.appBg.equals(background.getConstantState());
             if (plain || app) view.setBackground(null);
         }
         if (view instanceof ViewGroup && !(view instanceof androidx.appcompat.widget.Toolbar)
                 && !(view instanceof android.webkit.WebView)) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) clear(group.getChildAt(i));
+            for (int i = 0; i < group.getChildCount(); i++) clear(group.getChildAt(i), look);
         }
     }
 
