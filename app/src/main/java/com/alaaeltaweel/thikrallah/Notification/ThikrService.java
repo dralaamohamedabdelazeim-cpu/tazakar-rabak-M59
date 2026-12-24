@@ -162,7 +162,7 @@ private PhoneStateListener phoneStateListener;
 
         if(isTimer){
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(new Intent(this.getApplicationContext(),AthanTimerService.class));
+                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(getApplicationContext(), new Intent(this.getApplicationContext(),AthanTimerService.class));
             } else {
                 this.startService(new Intent(this.getApplicationContext(),AthanTimerService.class));
             }
@@ -228,7 +228,7 @@ private PhoneStateListener phoneStateListener;
                             intentChatHead.putExtra("thikr", thikr.getThikrText());
                             consumed = true;
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                startForegroundService(intentChatHead);
+                                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(getApplicationContext(), intentChatHead);
                             } else {
                                 startService(intentChatHead);
                             }
@@ -239,7 +239,7 @@ private PhoneStateListener phoneStateListener;
                         intentChatHead.putExtra("thikr", thikr.getThikrText());
                             consumed = true;
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(intentChatHead);
+                            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(getApplicationContext(), intentChatHead);
                         } else {
                             startService(intentChatHead);
                         }
@@ -256,7 +256,7 @@ private PhoneStateListener phoneStateListener;
                         data.putInt("FILE", fileNumber);
                         data.putString("FILE_PATH", thikr.getFile());
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            this.startForegroundService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
+                            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(this, new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                         } else {
                             this.startService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                         }
@@ -337,7 +337,7 @@ private PhoneStateListener phoneStateListener;
 
 				data.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_PLAYALL);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    this.startForegroundService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
+                    com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(this, new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                 } else {
                     this.startService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                 }
@@ -387,7 +387,7 @@ private PhoneStateListener phoneStateListener;
 				sharedPrefs.edit().putString("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_NIGHT_THIKR).apply();
 				data.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_PLAYALL);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    this.startForegroundService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
+                    com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(this, new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                 } else {
                     this.startService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                 }
@@ -724,7 +724,7 @@ private PhoneStateListener phoneStateListener;
                     data.putInt("FILE", file);
                     data.putInt("reminderType", reminderType);
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        this.startForegroundService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
+                        com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(this, new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                     } else {
                         this.startService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
                     }
@@ -741,7 +741,7 @@ private PhoneStateListener phoneStateListener;
                     //startService(intentChatHead);
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         //startForegroundService(intentChatHead);
-                        startForegroundService(intentChatHead);
+                        com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(getApplicationContext(), intentChatHead);
                     } else {
                         startService(intentChatHead);
                     }
@@ -1047,7 +1047,7 @@ private PhoneStateListener phoneStateListener;
         Log.d(TAG,"starting service for audio playback");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(intent);
+            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(getApplicationContext(), intent);
         } else {
             startService(intent);
         }

@@ -37,7 +37,7 @@ public class RamadanAlarmReceiver extends BroadcastReceiver {
         serviceIntent.setAction(action);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(serviceIntent);
+            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, serviceIntent);
         } else {
             context.startService(serviceIntent);
         }

@@ -90,7 +90,7 @@ public class ScreenUnlockThikrReceiver extends BroadcastReceiver {
             intentChatHead.putExtra("thikr", thikr.getThikrText());
             intentChatHead.putExtra("isScreenUnlockThikr", true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intentChatHead);
+                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, intentChatHead);
             } else {
                 context.startService(intentChatHead);
             }

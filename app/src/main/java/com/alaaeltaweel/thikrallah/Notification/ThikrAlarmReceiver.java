@@ -279,7 +279,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
                 soundData.putBoolean("isUserAction", false);
                 Intent soundIntent = new Intent(context, ThikrService.class).putExtras(soundData);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(soundIntent);
+                    com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, soundIntent);
                 } else {
                     context.startService(soundIntent);
                 }
@@ -424,7 +424,7 @@ if ("com.alaaeltaweel.thikrallah.STOP_DUA".equals(intent.getAction())) {
             Intent intent2 = new Intent(context, ThikrService.class).putExtras(data);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Log.d(TAG, "starting foreground service ThikrService");
-                context.startForegroundService(intent2);
+                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, intent2);
             } else {
                 Log.d(TAG, "starting background service ThikrService");
                 context.startService(intent2);
@@ -483,7 +483,7 @@ private void startReminderSound(Context context, String kind, String prayerKey, 
                     .putExtra(PrayerReminderSoundService.EXTRA_PRAYER, key)
                     .putExtra(PrayerReminderSoundService.EXTRA_ATHAN_TYPE, dataType);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(i);
+                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, i);
             } else {
                 context.startService(i);
             }

@@ -21,7 +21,7 @@ public class EidTakbeerReceiver extends BroadcastReceiver {
                         .putExtra(PrayerReminderSoundService.EXTRA_KIND, kind)
                         .putExtra(PrayerReminderSoundService.EXTRA_PRAYER, prayer == null ? "eid" : prayer);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(serviceIntent);
+                    com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, serviceIntent);
                 } else {
                     context.startService(serviceIntent);
                 }

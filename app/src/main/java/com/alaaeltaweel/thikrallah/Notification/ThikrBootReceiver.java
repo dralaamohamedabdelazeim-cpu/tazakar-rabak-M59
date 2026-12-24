@@ -21,7 +21,7 @@ public class ThikrBootReceiver extends BroadcastReceiver {
 if (intent.getBooleanExtra("isWatchdog", false)) {
             if (!isServiceRunning(context, AthanTimerService.class)) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(new Intent(context, AthanTimerService.class));
+                    com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, new Intent(context, AthanTimerService.class));
                 } else {
                     context.startService(new Intent(context, AthanTimerService.class));
                 }
@@ -65,10 +65,10 @@ if (intent.getBooleanExtra("isWatchdog", false)) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             if (intent.getAction().equalsIgnoreCase(Intent.ACTION_BOOT_COMPLETED)
                                     || intent.getAction().equalsIgnoreCase(Intent.ACTION_MY_PACKAGE_REPLACED)) {
-                                context.startForegroundService(new Intent(context, AthanTimerService.class));
+                                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, new Intent(context, AthanTimerService.class));
                             }
                         } else {
-                            context.startForegroundService(new Intent(context, AthanTimerService.class));
+                            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, new Intent(context, AthanTimerService.class));
                         }
                     } else {
                         context.startService(new Intent(context, AthanTimerService.class));

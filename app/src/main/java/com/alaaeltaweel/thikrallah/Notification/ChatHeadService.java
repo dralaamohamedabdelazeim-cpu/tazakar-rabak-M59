@@ -268,7 +268,7 @@ public class ChatHeadService extends Service implements View.OnTouchListener {
 			data.putInt("ACTION", ThikrMediaPlayerService.MEDIA_PLAYER_RESET);
 			data.putString("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_ATHAN1);
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-				this.startForegroundService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
+				com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(this, new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
 			} else {
 				this.startService(new Intent(this, ThikrMediaPlayerService.class).putExtras(data));
 			}

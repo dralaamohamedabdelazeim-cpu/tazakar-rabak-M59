@@ -83,7 +83,7 @@ public class PrayerReminderSoundService extends Service {
             soundData.putBoolean("isUserAction", false);
             Intent soundIntent = new Intent(ctx, ThikrService.class).putExtras(soundData);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ctx.startForegroundService(soundIntent);
+                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(ctx, soundIntent);
             } else {
                 ctx.startService(soundIntent);
             }

@@ -104,7 +104,7 @@ public class ThikrMediaBroadcastReciever extends BroadcastReceiver {
         if (data.getInt("ACTION",-100)!=-100){
             Log.d(TAG,"sendActionToMediaService called with action"+data.getInt("ACTION",-100));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(new Intent(context, ThikrMediaPlayerService.class).putExtras(data));
+                com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(context, new Intent(context, ThikrMediaPlayerService.class).putExtras(data));
             } else {
                 context.startService(new Intent(context, ThikrMediaPlayerService.class).putExtras(data));
             }
