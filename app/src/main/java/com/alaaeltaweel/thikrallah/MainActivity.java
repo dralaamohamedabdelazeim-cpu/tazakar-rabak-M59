@@ -401,7 +401,8 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
 
         // ✅ لو مفيش intent مباشر بيشتغل (مثل بعض أجهزة Infinix/Tecno حسب نسخة XOS)
         // نوريله شاشة فيها خطوات يدوية واضحة بدل ما نسيبه بدون أي توضيح
-        if (!foundOemIntent) {
+        // الرسالة اليدوية بقت من زرار الإعدادات بس، لأنها بتكرر طلب استثناء البطارية
+        if (!foundOemIntent && forceShow) {
             AlertDialog.Builder manualBuilder = new AlertDialog.Builder(this);
             manualBuilder.setTitle(this.getResources().getString(R.string.battery_manual_title))
                     .setMessage(this.getResources().getString(R.string.battery_manual_message))
@@ -685,7 +686,8 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
             });
 
         }
-        if (!mPrefs.getBoolean("protected", false)) {
+        // مش أثناء التثبيت الأول، علشان طلبات البطارية ما تتكررش
+        if (!mPrefs.getBoolean("isFirstLaunch", true) && !mPrefs.getBoolean("protected", false)) {
             try { showDeviceOptimizationDialog(false); } catch (Exception e) { Log.e(TAG, "optimization dialog failed", e); }
         }
 
