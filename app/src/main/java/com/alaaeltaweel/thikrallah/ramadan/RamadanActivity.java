@@ -425,7 +425,7 @@ public class RamadanActivity extends AppCompatActivity {
             h = 3;
             m = 0;
         }
-        new TimePickerDialog(this, new TimePickerDialog.OnTimeSetListener() {
+        new TimePickerDialog(this, com.alaaeltaweel.thikrallah.R.style.TazakarDialogPlatform, new TimePickerDialog.OnTimeSetListener() {
             @Override
             public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
                 String value = String.format(Locale.US, "%02d:%02d", hourOfDay, minute);
