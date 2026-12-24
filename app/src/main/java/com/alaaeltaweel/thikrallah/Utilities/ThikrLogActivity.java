@@ -70,6 +70,7 @@ public class ThikrLogActivity extends Activity {
         } catch (Throwable t) {
             sb.append("\n(تعذّر قراءة بعض الحالات: ").append(t).append(")\n");
         }
+        sb.append("\n--- مواعيد الأذان ---\n").append(PhoneCheck.report(this));
         // --- فحص المكالمات والأصوات الشغالة دلوقتي (عشان نعرف لو الأذان/الأذكار بيتأجلوا بسبب فحص المكالمة) ---
         try {
             sb.append("\n--- فحص المكالمات الآن ---\n");
