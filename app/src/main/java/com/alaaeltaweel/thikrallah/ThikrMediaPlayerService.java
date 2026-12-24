@@ -830,6 +830,16 @@ public class ThikrMediaPlayerService extends Service implements OnCompletionList
 
     public int onStartCommand(Intent intent, int flags, int startId) {
 
+        // طلب فاضي من غير بيانات: نتجاهله بدل ما التطبيق يقع، ولو مفيش صوت شغال نقفل الخدمة
+        if (intent == null || intent.getExtras() == null) {
+            if (!isPlaying()) {
+                satisfyForegroundRequirement();
+                stopForeground(true);
+                stopSelf(startId);
+            }
+            return Service.START_NOT_STICKY;
+        }
+
         String incomingDataType = intent.getExtras().getString("com.alaaeltaweel.thikrallah.datatype", null);
 
         Timber.d("ThikrMediaPlayerService onStartCommand");
