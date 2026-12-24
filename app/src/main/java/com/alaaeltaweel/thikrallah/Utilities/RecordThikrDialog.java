@@ -208,7 +208,14 @@ public class RecordThikrDialog extends DialogFragment {
                 recorder.release();
             }
         });
-        recorder.start();
+        try {
+            recorder.start();
+        } catch (RuntimeException e) {
+            Log.e(TAG, "cannot start recording", e);
+            recorder.release();
+            android.widget.Toast.makeText(context, "تعذر بدء التسجيل", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
 
         mProgressDialog.show();
     }
