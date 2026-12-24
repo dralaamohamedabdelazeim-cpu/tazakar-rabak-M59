@@ -96,18 +96,10 @@ public class QuranThikrDownloadNeeds extends BroadcastReceiver {
                         Log.d(TAG,"starting intent"+DownloadIntents.get(i));
                         Log.d(TAG,"starting extras"+DownloadIntents.get(i).getExtras().toString());
                         if (i==DownloadIntents.size()-1){
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                mcontext.startForegroundService(DownloadIntents.get(i).putExtra("START_AUDIO_REMINDER_SERVICE",true));
-                            } else {
-                                mcontext.startService(DownloadIntents.get(i).putExtra("START_AUDIO_REMINDER_SERVICE",true));
-                            }
+                            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(mcontext, DownloadIntents.get(i).putExtra("START_AUDIO_REMINDER_SERVICE",true));
 
                         }else{
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                mcontext.startForegroundService(DownloadIntents.get(i));
-                            } else {
-                                mcontext.startService(DownloadIntents.get(i));
-                            }
+                            com.alaaeltaweel.thikrallah.Utilities.SafeStart.foreground(mcontext, DownloadIntents.get(i));
 
                         }
 
