@@ -198,7 +198,7 @@ public class TasbihActivity extends AppCompatActivity {
     }
 
     private void askCustomTarget() {
-        final EditText et = new EditText(this);
+        final EditText et = new EditText(new android.view.ContextThemeWrapper(this, com.alaaeltaweel.thikrallah.R.style.TazakarDialog));
         et.setInputType(InputType.TYPE_CLASS_NUMBER);
         et.setHint("مثال: 70");
         int pad = LibUi.dp(this, 20);

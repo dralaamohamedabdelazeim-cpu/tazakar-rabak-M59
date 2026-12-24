@@ -321,11 +321,10 @@ public class WorshipTrackerActivity extends AppCompatActivity {
     }
 
     private void askNumber(String title, int current, final int max, final NumberCallback cb) {
-        final EditText input = new EditText(this);
+        final EditText input = new EditText(new android.view.ContextThemeWrapper(this, com.alaaeltaweel.thikrallah.R.style.TazakarDialog));
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setText(String.valueOf(current));
         input.setSelectAllOnFocus(true);
-        input.setTextColor(LibUi.TEXT);
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(input)

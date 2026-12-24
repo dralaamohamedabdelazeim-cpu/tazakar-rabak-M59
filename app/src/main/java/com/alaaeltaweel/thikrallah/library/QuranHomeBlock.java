@@ -708,7 +708,7 @@ public final class QuranHomeBlock {
                                 });
                                 return;
                             }
-                            final android.widget.EditText input = new android.widget.EditText(ctx);
+                            final android.widget.EditText input = new android.widget.EditText(new android.view.ContextThemeWrapper(ctx, com.alaaeltaweel.thikrallah.R.style.TazakarDialogPlatform));
                             input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
                             input.setHint("رقم الصفحة (١ إلى ٦٠٤)");
                             new android.app.AlertDialog.Builder(ctx)

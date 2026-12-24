@@ -320,11 +320,10 @@ public class TafsirActivity extends AppCompatActivity {
 
     private void askAyah(final int s) {
         final int max = TafsirStore.AYAH_COUNTS[s - 1];
-        final EditText input = new EditText(this);
+        final EditText input = new EditText(new android.view.ContextThemeWrapper(this, com.alaaeltaweel.thikrallah.R.style.TazakarDialog));
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setText("1");
         input.setSelectAllOnFocus(true);
-        input.setTextColor(LibUi.TEXT);
         new AlertDialog.Builder(this)
                 .setTitle("سورة " + suraNames[s - 1] + " - رقم الآية (1 إلى " + max + ")")
                 .setView(input)

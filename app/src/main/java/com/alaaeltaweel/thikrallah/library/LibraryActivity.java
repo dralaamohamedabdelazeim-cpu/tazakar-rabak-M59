@@ -203,7 +203,7 @@ public class LibraryActivity extends AppCompatActivity {
         int pad = LibUi.dp(this, 20);
         box.setPadding(pad, pad, pad, pad);
         LibUi.rtl(box);
-        statusText = LibUi.text(this, "جاري التحضير…", 15, LibUi.TEXT);
+        statusText = LibUi.text(new android.view.ContextThemeWrapper(this, com.alaaeltaweel.thikrallah.R.style.TazakarDialog), "جاري التحضير…", 15, 0xFFF3EBD6);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(TafsirStore.TOTAL_SURAS);
         box.addView(statusText);
