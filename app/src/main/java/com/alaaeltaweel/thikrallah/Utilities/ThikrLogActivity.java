@@ -106,7 +106,10 @@ public class ThikrLogActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText("تشخيص الأذكار العامة");
-        title.setTextSize(18);
+        title.setTextSize(19);
+        title.setTextColor(0xFFD4AF37);
+        title.setBackground(box());
+        title.setPadding(32, 24, 32, 24);
         root.addView(title);
 
         LinearLayout row = new LinearLayout(this);
@@ -123,7 +126,8 @@ public class ThikrLogActivity extends Activity {
                 startActivity(Intent.createChooser(send, "مشاركة التشخيص"));
             }
         });
-        row.addView(share);
+        style(share);
+        row.addView(share, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Button copy = new Button(this);
         copy.setText("نسخ");
@@ -134,7 +138,8 @@ public class ThikrLogActivity extends Activity {
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("thikr", snapshot()));
             }
         });
-        row.addView(copy);
+        style(copy);
+        row.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Button refresh = new Button(this);
         refresh.setText("تحديث");
@@ -144,7 +149,8 @@ public class ThikrLogActivity extends Activity {
                 body.setText(snapshot());
             }
         });
-        row.addView(refresh);
+        style(refresh);
+        row.addView(refresh, new LinearLayout.LayoutParams(0, -2, 1f));
 
         Button clear = new Button(this);
         clear.setText("مسح السجل");
@@ -155,17 +161,35 @@ public class ThikrLogActivity extends Activity {
                 body.setText(snapshot());
             }
         });
-        row.addView(clear);
+        style(clear);
+        row.addView(clear, new LinearLayout.LayoutParams(0, -2, 1f));
         root.addView(row);
 
         body = new TextView(this);
-        body.setTextSize(12);
+        body.setTextSize(15);
+        body.setTextColor(0xFFF3EBD6);
+        body.setLineSpacing(0f, 1.25f);
+        body.setPadding(32, 24, 32, 24);
         body.setTextIsSelectable(true);
         body.setText(snapshot());
         ScrollView scroll = new ScrollView(this);
         scroll.addView(body);
+        scroll.setBackground(box()); // خلفية غامقة ثابتة علشان الكلام يبان على أي صورة
         root.addView(scroll, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+    }
+
+    private static android.graphics.drawable.GradientDrawable box() {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(0xEE132038);
+        d.setCornerRadius(36);
+        d.setStroke(2, 0xFFD4AF37);
+        return d;
+    }
+
+    private static void style(Button b) {
+        b.setBackground(box());
+        b.setTextColor(0xFFD4AF37);
     }
 }
