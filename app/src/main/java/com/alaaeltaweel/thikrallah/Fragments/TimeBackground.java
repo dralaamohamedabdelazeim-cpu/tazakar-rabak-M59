@@ -36,7 +36,8 @@ public final class TimeBackground implements Application.ActivityLifecycleCallba
     private static final List<String> PLAIN = Arrays.asList(
             "PagerActivity", "TafsirActivity", "HadithListActivity", "DuaDetailActivity",
             "BookmarksDetailActivity", "WorshipGuideActivity", "HajjGuideActivity",
-            "SearchActivity", "CrashReportActivity");
+            "SearchActivity", "CrashReportActivity",
+            "AthanScreenActivity"); // شاشة الأذان ليها صورتها، من غير خلفية الوقت
 
     private static final int[] PHOTOS = {
             R.drawable.prayer_bg_0, R.drawable.prayer_bg_sunrise, R.drawable.prayer_bg_1, R.drawable.prayer_bg_2,
