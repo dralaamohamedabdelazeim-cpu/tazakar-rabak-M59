@@ -80,6 +80,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
     // ── العداد التنازلي ──
     private TextView countdownTimerView;
     private CountDownTimer countdownTimer;
+    private Context appContext;
 
     // ── الخط الديجيتال ──
     private Typeface digitalFont;
@@ -108,6 +109,7 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
     @Override
     public void onAttach(Context context) {
         super.onAttach(context);
+        appContext = context.getApplicationContext();
         MainActivity.setLocale(context);
         try {
             prefListener = this;
@@ -548,7 +550,10 @@ public class AthanFragment extends Fragment implements SharedPreferences.OnShare
     }
 
     private void updateAthanAlarms() {
-        new MyAlarmsManager(this.getActivity().getApplicationContext()).UpdateAllApplicableAlarms();
+        // ممكن تتنادى بعد ما المستخدم يخرج من الصفحة
+        Context context = getActivity() != null ? getActivity().getApplicationContext() : appContext;
+        if (context == null) return;
+        new MyAlarmsManager(context).UpdateAllApplicableAlarms();
     }
 
     // ══════════════════════════════════════════
