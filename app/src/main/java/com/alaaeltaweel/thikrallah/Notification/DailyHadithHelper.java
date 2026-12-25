@@ -492,6 +492,13 @@ public class DailyHadithHelper {
         if (T_TOPIC.equals(type)) return com.alaaeltaweel.thikrallah.library.QuranTopicPicker.pick(app, day, slot);
         // حديث
         if (isFriday(day)) {
+            // الأول: أحاديث الجمعة المحفوظة جوه التطبيق (شغالة من غير إنترنت)
+            try {
+                JSONObject rec = pickLocalFridayHadith(app, day, slot);
+                if (rec != null) return rec;
+            } catch (Exception e) {
+                Log.d(TAG, "local friday hadith failed: " + e.getMessage());
+            }
             try {
                 JSONObject rec = pickFridayHadith(app, cache, day, slot, deadline);
                 if (rec != null) return rec;
@@ -521,6 +528,30 @@ public class DailyHadithHelper {
         in.close();
         libPoolCache = new JSONArray(new String(buf.toByteArray(), "UTF-8"));
         return libPoolCache;
+    }
+
+    // ---------------- أحاديث الجمعة (ملف داخل التطبيق) ----------------
+    private static JSONObject pickLocalFridayHadith(Context app, long day, int slot) throws Exception {
+        InputStream in = app.getAssets().open("friday_hadith.json");
+        ByteArrayBuffer buf = new ByteArrayBuffer();
+        byte[] b = new byte[4096];
+        int n;
+        while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+        in.close();
+        JSONArray list = new JSONArray(new String(buf.toByteArray(), "UTF-8"));
+        int len = list.length();
+        if (len == 0) return null;
+        // كل جمعة بتكمل من بعد اللي قبلها، وكل إشعار في اليوم له حديث مختلف
+        int idx = (int) (((day / 7) * MAX_SLOTS + (slot - 1)) % len);
+        JSONArray item = list.getJSONArray(idx);
+        JSONObject rec = new JSONObject();
+        rec.put("type", T_HADITH);
+        rec.put("id", "fri" + idx);
+        rec.put("text", item.getString(0));
+        rec.put("source", item.getString(1));
+        rec.put("friday", true);
+        rec.put("lib", true);
+        return rec;
     }
 
     private static long gcd(long a, long b) {
