@@ -62,8 +62,12 @@ public class PhoneCheckActivity extends Activity {
                 new Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", me));
         row("استثناء توفير البطارية", PhoneCheck.battery(this),
                 new Intent("android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", me));
-        row("الظهور فوق التطبيقات", PhoneCheck.overlay(this),
-                new Intent("android.settings.action.MANAGE_OVERLAY_PERMISSION", me));
+        if (PhoneCheck.overlayBlocked(this)) {
+            add("!", 0xFF777777, "الظهور فوق التطبيقات (غير متاح على هذا الهاتف)", null, null);
+        } else {
+            row("الظهور فوق التطبيقات", PhoneCheck.overlay(this),
+                    new Intent("android.settings.action.MANAGE_OVERLAY_PERMISSION", me));
+        }
         row("الأذان بملء الشاشة", PhoneCheck.fullScreen(this),
                 new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", me));
         row("الموقع (حدده من صفحة الأذان)", PhoneCheck.location(this), details);

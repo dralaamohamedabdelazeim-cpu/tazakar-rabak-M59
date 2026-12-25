@@ -42,8 +42,16 @@ public final class PhoneCheck {
         return pm == null || pm.isIgnoringBatteryOptimizations(c.getPackageName());
     }
 
+    /** هواتف أندرويد جو (الذاكرة القليلة) من أندرويد 10 النظام قافل فيها الإذن ده نهائي. */
+    public static boolean overlayBlocked(Context c) {
+        if (Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(c)) return false;
+        android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        return am != null && am.isLowRamDevice();
+    }
+
     public static boolean overlay(Context c) {
-        return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c);
+        // لو الهاتف مش بيدعمه، ما نعتبرهوش إذن ناقص
+        return Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c) || overlayBlocked(c);
     }
 
     public static boolean fullScreen(Context c) {
