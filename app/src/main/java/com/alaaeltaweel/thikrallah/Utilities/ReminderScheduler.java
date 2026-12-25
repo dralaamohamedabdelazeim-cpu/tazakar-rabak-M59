@@ -15,7 +15,6 @@ public class ReminderScheduler {
     public static void scheduleAllReminders(Context context) {
         // كل واحدة لوحدها في try/catch: أي خطأ هنا ما يقفلش التطبيق وقت الفتح
         try { schedulePrayerReminders(context); } catch (Exception e) { android.util.Log.e("ReminderScheduler", "prayer reminders failed", e); }
-        try { scheduleAthkarReminders(context); } catch (Exception e) { android.util.Log.e("ReminderScheduler", "athkar reminders failed", e); }
     }
 
     private static void schedulePrayerReminders(Context context) {

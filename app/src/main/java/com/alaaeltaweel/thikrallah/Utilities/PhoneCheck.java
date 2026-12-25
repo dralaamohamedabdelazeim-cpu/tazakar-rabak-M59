@@ -61,7 +61,7 @@ public final class PhoneCheck {
     }
 
     public static boolean location(Context c) {
-        String lat = PreferenceManager.getDefaultSharedPreferences(c).getString("latitude", "0.0");
+        String lat = com.alaaeltaweel.thikrallah.MainActivity.getLatitude(c);
         return !"0.0".equals(lat) && !"0".equals(lat);
     }
 
