@@ -948,7 +948,8 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
         FragmentTransaction fragmentTransaction1 = this.getSupportFragmentManager().beginTransaction();
         fragmentTransaction1.replace(R.id.container, iFragment, mytag);
         fragmentTransaction1.addToBackStack(null);
-        fragmentTransaction1.commit();
+        // لو الشاشة بتتقفل أو راحت للخلفية ما تقعش
+        fragmentTransaction1.commitAllowingStateLoss();
 
     }
 
