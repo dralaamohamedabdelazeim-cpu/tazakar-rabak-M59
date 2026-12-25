@@ -298,7 +298,7 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
     public void requestOverLayPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             // بعد التثبيت، الإذن الناقص بتعرضه شاشة الفحص بدل الرسالة دي
-            if (!Settings.canDrawOverlays(this) && !mPrefs.getBoolean("permissionsRequested", false)) {
+            if (!Settings.canDrawOverlays(this) && !com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.overlayBlocked(this) && !mPrefs.getBoolean("permissionsRequested", false)) {
                 Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + this.getPackageName()));
                 showMessageAndLaunchIntent(intent, R.string.need_overlay_permission_title, R.string.need_overlay_permission_message);
@@ -576,7 +576,7 @@ public class MainActivity extends AppCompatActivity implements MainInterface, Lo
         List<String> listPermissionsNeeded = new ArrayList<>();
         /*
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            if (!Settings.canDrawOverlays(this)) {
+            if (!Settings.canDrawOverlays(this) && !com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.overlayBlocked(this)) {
                 Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:" + getPackageName()));
                 showMessageAndLaunchIntent(intent, R.string.need_overlay_permission_title, R.string.need_overlay_permission_message);
