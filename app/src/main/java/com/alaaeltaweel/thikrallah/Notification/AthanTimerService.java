@@ -397,10 +397,11 @@ public class AthanTimerService extends Service {
 	    	long storedNext = sharedPrefs.getLong("next_general_thikr_scheduled_time", 0);
             if (storedNext > nowMs) return;
 			long intervalMs = intervalMinutes * 60 * 1000L;
-			long graceMs = 5 * 60 * 1000L;
+			long graceMs = 60 * 1000L; // دقيقة بدل ٥ علشان الذكر المتأخر يتلحق بسرعة
 
 			if ((nowMs - lastFired) > (intervalMs + graceMs)) {
 				sharedPrefs.edit().putLong("last_general_thikr_time", nowMs).commit();
+				com.alaaeltaweel.thikrallah.Utilities.ThikrDebugLog.log(mContext, "الحارس: المنبه اتأخر، شغّلنا الذكر");
 				Intent i2 = new Intent(mContext, ThikrAlarmReceiver.class);
 				i2.putExtra("com.alaaeltaweel.thikrallah.datatype", MainActivity.DATA_TYPE_GENERAL_THIKR);
 				mContext.sendBroadcast(i2);
