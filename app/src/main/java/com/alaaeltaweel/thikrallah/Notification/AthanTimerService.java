@@ -287,6 +287,8 @@ public class AthanTimerService extends Service {
 
 	private void fireIfMissed(String prefKey, Calendar targetTime, Calendar now, long graceMs, FireAction action) {
 		if (!now.after(targetTime)) return;
+		// الموبايل كان مقفول وقت المعاد: ما نشغلش صوت متأخر
+		if (wasPhoneOff(targetTime)) return;
 		long lateBy = now.getTimeInMillis() - targetTime.getTimeInMillis();
 		// ✅ منديش المنبه الحقيقي (اللي بيشتغل في المعاد بالظبط عن طريق AlarmManager) فرصة
 		// كافية إنه يشتغل الأول - الحارس (Watchdog) ده احتياطي بس لو المنبه الحقيقي "اتمنع"
@@ -300,6 +302,23 @@ public class AthanTimerService extends Service {
 		sharedPrefs.edit().putLong(prefKey, now.getTimeInMillis()).commit();
 
 		action.run();
+	}
+
+	/** المعاد كان قبل ما الموبايل يفتح؟ */
+	private boolean wasPhoneOff(Calendar targetTime) {
+		long bootAt = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime();
+		return targetTime.getTimeInMillis() < bootAt;
+	}
+
+	/** إشعار من غير صوت مرة واحدة لو الأذان فات والموبايل مقفول (لحد نص ساعة). */
+	private void notifyMissedWhileOff(String type, Calendar prayerCal, Calendar now) {
+		long lateBy = now.getTimeInMillis() - prayerCal.getTimeInMillis();
+		if (lateBy <= 0 || lateBy > 30 * 60 * 1000L || !wasPhoneOff(prayerCal)) return;
+		String prefKey = "missed_while_off_" + type;
+		String day = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(prayerCal.getTime());
+		if (day.equals(sharedPrefs.getString(prefKey, ""))) return;
+		sharedPrefs.edit().putString(prefKey, day).apply();
+		com.alaaeltaweel.thikrallah.Utilities.PhoneCheck.notifyMissed(mContext, type, prayerCal.getTimeInMillis());
 	}
 
 	private void checkMissedPrayerEvents() {
@@ -320,7 +339,7 @@ public class AthanTimerService extends Service {
 			if (prayerTimes == null) return;
 
 			Calendar now = Calendar.getInstance();
-			long GRACE_MS = 10 * 60 * 1000L;
+			long GRACE_MS = 5 * 60 * 1000L;
 
 			for (int i = 0; i < prayerKeys.length; i++) {
 				String key = prayerKeys[i];
@@ -352,6 +371,7 @@ public class AthanTimerService extends Service {
 				}
 
 				// الأذان
+				notifyMissedWhileOff(athanDataTypes[fIndex], prayerCal, now);
 				fireIfMissed("watchdog_gate_athan_" + key, prayerCal, now, GRACE_MS, () -> {
 					Intent i2 = new Intent(mContext, ThikrAlarmReceiver.class);
 					i2.putExtra("com.alaaeltaweel.thikrallah.datatype", athanDataTypes[fIndex]);
